@@ -1,0 +1,2066 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>IWANT BOUTIQUE — Мини-приложение</title>
+
+  <!-- Telegram WebApp SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Plus Jakarta Sans & Cormorant Garamond (с поддержкой кириллицы для курсива «Одежда») -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,300;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              dark: '#0B192C',
+              mid: '#162A45',
+              light: '#2C446E',
+              tint: '#E9EEF6'
+            },
+            beige: {
+              warm: '#F7F4EF',
+              canvas: '#FAF8F5',
+              muted: '#D8D1C5'
+            },
+            crimson: '#D9383A'
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            editorial: ['"Cormorant Garamond"', 'serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --navy-dark: #0B192C;
+      --navy-light: #2C446E;
+      --beige-warm: #F7F4EF;
+      --beige-canvas: #FAF8F5;
+      --crimson: #D9383A;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-top: env(safe-area-inset-top, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--beige-canvas);
+      color: var(--navy-dark);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+      width: 100%;
+      min-height: 100vh;
+    }
+
+    /* Скрытие полос прокрутки */
+    ::-webkit-scrollbar {
+      width: 0px;
+      height: 0px;
+      background: transparent;
+    }
+
+    /* Редакционный курсив для слова «Одежда» */
+    .font-wear {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-weight: 300;
+      letter-spacing: 0.01em;
+    }
+
+    /* Вертикальная надпись FREEZING */
+    .vertical-freezing {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      letter-spacing: 0.14em;
+      line-height: 1;
+    }
+
+    /* Карточка товара с четкой темно-синей обводкой */
+    .product-card {
+      border: 2px solid #2C446E;
+      border-radius: 20px;
+      background-color: #FFFFFF;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease;
+      overflow: hidden;
+    }
+    .product-card:active {
+      transform: scale(0.975);
+    }
+
+    /* Обрезка в 1 строку */
+    .line-1 {
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Модальные окна */
+    .modal-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+    .modal-backdrop.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .slide-up-sheet {
+      transform: translateY(100%);
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+    .slide-up-sheet.active {
+      transform: translateY(0%);
+    }
+
+    /* Свайп влево для удаления */
+    .swipe-item-wrapper {
+      position: relative;
+      overflow: hidden;
+      border-radius: 20px;
+      transition: max-height 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+                  margin-bottom 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 0.25s ease;
+      max-height: 160px;
+    }
+    .swipe-item-wrapper.removing {
+      max-height: 0px !important;
+      margin-bottom: 0px !important;
+      opacity: 0;
+    }
+    .swipe-delete-bg {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, #B91C1C 0%, #D9383A 100%);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 22px;
+      color: #FFFFFF;
+      border-radius: 20px;
+    }
+    .swipe-card-surface {
+      position: relative;
+      z-index: 2;
+      background: #FFFFFF;
+      border: 2px solid #2C446E;
+      border-radius: 20px;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+      touch-action: pan-y;
+    }
+    .swipe-card-surface.dragging {
+      transition: none;
+    }
+    .swipe-card-surface.deleted-flash {
+      background-color: #D9383A !important;
+      border-color: #D9383A !important;
+      transform: translateX(-115%) !important;
+    }
+
+    /* Двойной ползунок цены */
+    .range-slider-wrap {
+      position: relative;
+      height: 36px;
+      display: flex;
+      align-items: center;
+    }
+    .range-track-bg {
+      position: absolute;
+      width: 100%;
+      height: 6px;
+      background: #DCE3EE;
+      border-radius: 999px;
+    }
+    .range-track-active {
+      position: absolute;
+      height: 6px;
+      background: #0B192C;
+      border-radius: 999px;
+    }
+    input[type="range"].dual-range {
+      position: absolute;
+      width: 100%;
+      pointer-events: none;
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      margin: 0;
+    }
+    input[type="range"].dual-range::-webkit-slider-thumb {
+      pointer-events: auto;
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #0B192C;
+      border: 3px solid #F7F4EF;
+      box-shadow: 0 2px 8px rgba(11, 25, 44, 0.32);
+      cursor: pointer;
+    }
+    input[type="range"].dual-range::-moz-range-thumb {
+      pointer-events: auto;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #0B192C;
+      border: 3px solid #F7F4EF;
+      box-shadow: 0 2px 8px rgba(11, 25, 44, 0.32);
+      cursor: pointer;
+    }
+
+    /* Анимация лайка */
+    @keyframes heartPop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.32); }
+      100% { transform: scale(1); }
+    }
+    .heart-pop {
+      animation: heartPop 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Фоновый градиент от низа экрана к прозрачному верху за нижним навбаром */
+    .bottom-screen-gradient {
+      background: linear-gradient(
+        to top,
+        rgba(11, 25, 44, 0.88) 0%,
+        rgba(11, 25, 44, 0.56) 38%,
+        rgba(11, 25, 44, 0.18) 72%,
+        rgba(11, 25, 44, 0) 100%
+      );
+    }
+
+    /* Парящий белый нижний навбар со скругленными углами */
+    .floating-bottom-nav {
+      background-color: #FFFFFF;
+      border: 1.5px solid rgba(44, 68, 110, 0.16);
+      box-shadow: 0 12px 32px rgba(11, 25, 44, 0.24);
+    }
+
+    .nav-btn .nav-icon-box {
+      color: #0B192C;
+      opacity: 0.65;
+    }
+    .nav-btn .nav-label {
+      color: #0B192C;
+      opacity: 0.72;
+    }
+    .nav-btn.active .nav-icon-box {
+      background-color: #0B192C;
+      color: #FFFFFF;
+      opacity: 1;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(11, 25, 44, 0.24);
+    }
+    .nav-btn.active .nav-label {
+      color: #0B192C;
+      opacity: 1;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body class="bg-beige-canvas text-navy-dark antialiased selection:bg-navy-dark selection:text-beige-warm">
+
+  <!-- =========================================================
+       ВЕРХНИЙ ФИКСИРОВАННЫЙ НАВБАР (Только текст IWANT BOUTIQUE)
+  ========================================================== -->
+  <header class="fixed top-0 left-0 right-0 z-40 h-14 bg-beige-canvas/95 backdrop-blur-md border-b border-navy-light/15 flex items-center justify-center px-4" style="padding-top: var(--safe-top);">
+    <button onclick="navigateTo('home')" class="flex items-center justify-center focus:outline-none group" aria-label="IWANT BOUTIQUE На главную">
+      <span class="text-[17px] sm:text-lg font-extrabold tracking-[0.2em] text-navy-dark uppercase transition-opacity duration-200 group-active:opacity-70">
+        IWANT BOUTIQUE
+      </span>
+    </button>
+  </header>
+
+  <!-- =========================================================
+       ОСНОВНАЯ ПРОКРУЧИВАЕМАЯ ОБЛАСТЬ КОНТЕНТА
+  ========================================================== -->
+  <main id="app-main" class="pt-16 pb-28 px-4 max-w-lg mx-auto min-h-screen">
+
+    <!-- ==================== 1. ГЛАВНАЯ ==================== -->
+    <section id="section-home" class="space-y-6">
+      <!-- Главный баннер -->
+      <div class="relative bg-navy-dark text-beige-warm rounded-[28px] overflow-hidden shadow-lg shadow-navy-dark/15 flex flex-col justify-between min-h-[268px]">
+        <!-- Декоративное свечение -->
+        <div class="pointer-events-none absolute -top-16 -left-16 w-48 h-48 rounded-full bg-navy-light/30 blur-2xl"></div>
+
+        <!-- Верхний блок: 75% текст слева + 25% вертикальная надпись FREEZING справа -->
+        <div class="relative flex flex-row items-stretch justify-between flex-1 px-6 pt-7 pb-5">
+          <!-- Левые 75% -->
+          <div class="w-[75%] flex flex-col justify-center pr-2 z-10">
+            <span class="inline-block text-[11px] uppercase tracking-[0.2em] text-beige-muted/80 font-semibold mb-2">
+              Капсула 2026
+            </span>
+            <h1 class="text-[34px] sm:text-[40px] leading-[1.05] text-beige-warm tracking-tight">
+              <span class="font-extrabold block">Зимняя</span>
+              <span class="font-wear text-[42px] sm:text-[48px] block -mt-1 text-beige-warm/95">Одежда</span>
+            </h1>
+            <p class="mt-3 text-sm sm:text-[15px] text-beige-warm/80 font-normal leading-snug">
+              Смотрите нашу новую коллекцию
+            </p>
+          </div>
+
+          <!-- Правые 25%: вертикальный текст FREEZING -->
+          <div class="w-[25%] flex items-center justify-end border-l border-beige-warm/15 pl-2 select-none">
+            <span class="vertical-freezing text-[23px] sm:text-[26px] font-black uppercase text-beige-warm/95 tracking-[0.16em]">
+              FREEZING
+            </span>
+          </div>
+        </div>
+
+        <!-- Нижняя кнопка во всю ширину -->
+        <div class="px-3 pb-3">
+          <button
+            onclick="navigateTo('catalogue')"
+            class="w-full py-3.5 px-5 bg-beige-warm text-navy-dark font-bold text-sm tracking-wide rounded-b-[20px] rounded-t-[14px] flex items-center justify-center gap-2 active:scale-[0.99] transition-transform shadow-sm"
+          >
+            <span>Смотреть каталог</span>
+            
+          </button>
+        </div>
+      </div>
+
+      <!-- Заголовок новинок -->
+      <div class="pt-1">
+        <div class="flex items-center justify-between mb-3.5">
+          <h2 class="text-xl font-extrabold tracking-tight text-navy-dark">Новинки</h2>
+          <span class="text-xs font-semibold text-navy-light bg-navy-tint px-2.5 py-1 rounded-full">20 моделей</span>
+        </div>
+
+        <!-- Сетка 2 колонки x 10 рядов (20 товаров) -->
+        <div id="home-newest-grid" class="grid grid-cols-2 gap-3.5">
+          <!-- Заполняется динамически -->
+        </div>
+
+        <!-- Кнопка перехода в каталог после новинок -->
+        <div class="mt-6">
+          <button
+            onclick="navigateTo('catalogue')"
+            class="w-full py-4 px-6 bg-navy-dark text-beige-warm font-bold text-sm rounded-[20px] flex items-center justify-center gap-2 shadow-md shadow-navy-dark/15 active:scale-[0.985] transition-transform"
+          >
+            <span>Смотреть каталог</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. КАТАЛОГ ==================== -->
+    <section id="section-catalogue" class="hidden space-y-4">
+      <div class="pt-1">
+        <div class="flex items-center justify-between">
+          <h1 class="text-2xl font-extrabold tracking-tight text-navy-dark">Каталог</h1>
+          <span id="catalogue-count-label" class="text-xs font-semibold text-navy-light">30 товаров</span>
+        </div>
+        <div class="h-[1.5px] w-full bg-navy-light/20 my-3"></div>
+
+        <!-- Кнопка фильтров -->
+        <button
+          onclick="openFilterModal()"
+          class="w-full py-3 px-4 bg-white border-2 border-navy-light rounded-[18px] flex items-center justify-between text-navy-dark font-bold text-sm active:scale-[0.99] transition-transform"
+        >
+          <span class="flex items-center gap-2.5">
+            <svg class="w-4 h-4 text-navy-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="4" y1="6" x2="20" y2="6"></line>
+              <line x1="7" y1="12" x2="17" y2="12"></line>
+              <line x1="10" y1="18" x2="14" y2="18"></line>
+            </svg>
+            <span>Фильтры</span>
+          </span>
+          <span id="active-filter-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-navy-tint text-navy-dark">
+            Все категории
+          </span>
+        </button>
+      </div>
+
+      <!-- Сетка товаров каталога -->
+      <div id="catalogue-grid" class="grid grid-cols-2 gap-3.5 pt-1">
+        <!-- Подгружается по 10 товаров -->
+      </div>
+
+      <!-- Индикатор дозагрузки -->
+      <div id="catalogue-sentinel" class="py-6 flex flex-col items-center justify-center text-center">
+        <div id="catalogue-loader" class="hidden items-center gap-2 text-xs font-semibold text-navy-light">
+          <span class="w-4 h-4 border-2 border-navy-light border-t-transparent rounded-full animate-spin"></span>
+          <span>Загружаем модели...</span>
+        </div>
+        <p id="catalogue-end-msg" class="hidden text-sm font-bold text-navy-light/80 tracking-wide py-2">
+          Скоро появятся новые модели
+        </p>
+      </div>
+    </section>
+
+    <!-- ==================== 3. ИЗБРАННОЕ ==================== -->
+    <section id="section-liked" class="hidden min-h-[72vh] flex flex-col">
+      <div class="pt-1 mb-4 flex items-center justify-between">
+        <div>
+          <h1 class="text-2xl font-extrabold tracking-tight text-navy-dark">Избранное</h1>
+        </div>
+        <span id="liked-count-pill" class="text-xs font-bold px-3 py-1 rounded-full bg-navy-tint text-navy-dark">0</span>
+      </div>
+
+      <!-- Список избранного -->
+      <div id="liked-list" class="space-y-3"></div>
+
+      <!-- Пустое состояние -->
+      <div id="liked-empty-state" class="hidden flex-1 flex flex-col items-center justify-center text-center px-6 my-auto py-16">
+        <div class="w-16 h-16 rounded-full bg-navy-tint flex items-center justify-center mb-4 text-navy-dark">
+          <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+          </svg>
+        </div>
+        <p class="text-lg font-extrabold text-navy-dark mb-4">В избранном пока пусто</p>
+        <button
+          onclick="navigateTo('catalogue')"
+          class="px-7 py-3.5 bg-navy-dark text-beige-warm font-bold text-sm rounded-[18px] shadow-md shadow-navy-dark/15 active:scale-95 transition-transform"
+        >
+          Перейти в каталог
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 4. ЗАКАЗЫ ==================== -->
+    <section id="section-orders" class="hidden min-h-[72vh] flex flex-col">
+      <div class="pt-1 mb-4 flex items-center justify-between">
+        <div>
+          <h1 class="text-2xl font-extrabold tracking-tight text-navy-dark">Заказы</h1>
+        </div>
+        <span id="orders-count-pill" class="text-xs font-bold px-3 py-1 rounded-full bg-navy-tint text-navy-dark">0</span>
+      </div>
+
+      <!-- Список ожидающих заказов -->
+      <div id="orders-list" class="space-y-3"></div>
+
+      <!-- Плашка оформления заказа -->
+      <div id="orders-checkout-banner" class="hidden mt-5 p-4 bg-navy-dark text-beige-warm rounded-[22px] flex items-center justify-between gap-3 shadow-lg">
+        <div>
+          <p class="text-[11px] uppercase tracking-wider text-beige-warm/70 font-semibold">Итоговая сумма</p>
+          <p id="orders-saved-total" class="text-base font-extrabold">0 UZS</p>
+        </div>
+        <button
+          onclick="openBuyingModalFromOrders()"
+          class="px-5 py-3 bg-beige-warm text-navy-dark font-extrabold text-xs uppercase tracking-wider rounded-[14px] active:scale-95 transition-transform"
+        >
+          Оформить заказ
+        </button>
+      </div>
+
+      <!-- Пустое состояние заказов -->
+      <div id="orders-empty-state" class="hidden flex-1 flex flex-col items-center justify-center text-center px-6 my-auto py-16">
+        <div class="w-16 h-16 rounded-full bg-navy-tint flex items-center justify-center mb-4 text-navy-dark">
+          <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+            <line x1="3" y1="6" x2="21" y2="6"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 10a4 4 0 0 1-8 0"/>
+          </svg>
+        </div>
+        <p class="text-lg font-extrabold text-navy-dark mb-1.5">Нет активных заказов</p>
+        <p class="text-xs text-navy-light mb-5 max-w-[250px]">Товары, для которых вы нажали «Купить сейчас», сохраняются здесь до подтверждения заказа.</p>
+        <button
+          onclick="navigateTo('catalogue')"
+          class="px-7 py-3.5 bg-navy-dark text-beige-warm font-bold text-sm rounded-[18px] shadow-md shadow-navy-dark/15 active:scale-95 transition-transform"
+        >
+          Смотреть коллекцию
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 5. НОВОСТИ ==================== -->
+    <section id="section-news" class="hidden space-y-5 pt-1">
+      <div>
+        <h1 class="text-2xl font-extrabold tracking-tight text-navy-dark">Новости</h1>
+      </div>
+
+      <div id="news-feed" class="space-y-5">
+        <!-- 3 карточки новостей -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =========================================================
+       ФОНОЫЙ ТЕМНО-СИНИЙ ГРАДИЕНТ ОТ НИЗА ЭКРАНА ЗА НАВБАРОМ
+  ========================================================== -->
+  <div
+    class="fixed bottom-0 left-0 right-0 z-30 h-32 pointer-events-none bottom-screen-gradient"
+  ></div>
+
+  <!-- =========================================================
+       ПАРЯЩИЙ БЕЛЫЙ НИЖНИЙ НАВБАР (Не касается краев экрана,
+       скругленные углы, темно-синие иконки и текст)
+  ========================================================== -->
+  <nav
+    class="fixed left-3.5 right-3.5 z-40 max-w-lg mx-auto rounded-[26px] floating-bottom-nav px-2.5 py-2"
+    style="bottom: calc(12px + var(--safe-bottom));"
+  >
+    <div class="grid grid-cols-5 gap-1">
+      <!-- Главная -->
+      <button onclick="navigateTo('home')" data-tab="home" class="nav-btn active flex flex-col items-center justify-center py-1 focus:outline-none">
+        <div class="nav-icon-box w-11 h-7 rounded-full flex items-center justify-center transition-all duration-200">
+          <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5L12 3l9 7.5"/>
+            <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/>
+            <path d="M9.5 21V14h5v7"/>
+          </svg>
+        </div>
+        <span class="nav-label text-[10px] mt-0.5 font-medium">Главная</span>
+      </button>
+
+      <!-- Каталог -->
+      <button onclick="navigateTo('catalogue')" data-tab="catalogue" class="nav-btn flex flex-col items-center justify-center py-1 focus:outline-none">
+        <div class="nav-icon-box w-11 h-7 rounded-full flex items-center justify-center transition-all duration-200">
+          <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7.5" height="7.5" rx="2"/>
+            <rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/>
+            <rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/>
+            <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/>
+          </svg>
+        </div>
+        <span class="nav-label text-[10px] mt-0.5 font-medium">Каталог</span>
+      </button>
+
+      <!-- Избранное -->
+      <button onclick="navigateTo('liked')" data-tab="liked" class="nav-btn relative flex flex-col items-center justify-center py-1 focus:outline-none">
+        <div class="nav-icon-box w-11 h-7 rounded-full flex items-center justify-center transition-all duration-200">
+          <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+          </svg>
+        </div>
+        <span id="nav-liked-dot" class="hidden absolute top-1 right-4 w-2 h-2 rounded-full bg-crimson ring-2 ring-white"></span>
+        <span class="nav-label text-[10px] mt-0.5 font-medium">Избранное</span>
+      </button>
+
+      <!-- Заказы -->
+      <button onclick="navigateTo('orders')" data-tab="orders" class="nav-btn relative flex flex-col items-center justify-center py-1 focus:outline-none">
+        <div class="nav-icon-box w-11 h-7 rounded-full flex items-center justify-center transition-all duration-200">
+          <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+            <line x1="3" y1="6" x2="21" y2="6"/>
+            <path d="M16 10a4 4 0 0 1-8 0"/>
+          </svg>
+        </div>
+        <span id="nav-orders-badge" class="hidden absolute top-0.5 right-3 min-w-[16px] h-4 px-1 rounded-full bg-crimson text-white text-[9px] font-extrabold flex items-center justify-center ring-1 ring-white">0</span>
+        <span class="nav-label text-[10px] mt-0.5 font-medium">Заказы</span>
+      </button>
+
+      <!-- Новости -->
+      <button onclick="navigateTo('news')" data-tab="news" class="nav-btn flex flex-col items-center justify-center py-1 focus:outline-none">
+        <div class="nav-icon-box w-11 h-7 rounded-full flex items-center justify-center transition-all duration-200">
+          <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="16" rx="3"/>
+            <line x1="7" y1="9" x2="17" y2="9"/>
+            <line x1="7" y1="13" x2="17" y2="13"/>
+            <line x1="7" y1="17" x2="12" y2="17"/>
+          </svg>
+        </div>
+        <span class="nav-label text-[10px] mt-0.5 font-medium">Новости</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- =========================================================
+       МОДАЛЬНОЕ ОКНО 1: КАРТОЧКА ТОВАРА НА ВЕСЬ ЭКРАН
+  ========================================================== -->
+  <div id="item-detail-modal" class="fixed inset-0 z-50 bg-beige-canvas slide-up-sheet flex flex-col">
+    <div id="item-modal-scroll" class="flex-1 overflow-y-auto pb-28">
+      <!-- Карусель фотографий -->
+      <div class="relative w-full aspect-square bg-navy-tint overflow-hidden select-none">
+        <div class="absolute top-3 left-3 right-3 z-20 flex items-center justify-between">
+          <!-- Кнопка закрытия -->
+          <button
+            onclick="closeItemModal()"
+            class="w-10 h-10 rounded-full bg-white/90 backdrop-blur-md text-navy-dark shadow-md flex items-center justify-center active:scale-90 transition-transform"
+            aria-label="Закрыть карточку товара"
+          >
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+
+          <!-- Кнопка лайка -->
+          <button
+            id="modal-like-btn"
+            onclick="toggleLikeCurrentItem()"
+            class="w-11 h-11 rounded-full bg-white/90 backdrop-blur-md text-navy-dark shadow-md flex items-center justify-center active:scale-90 transition-transform"
+            aria-label="Добавить в избранное"
+          >
+            <svg id="modal-like-icon" class="w-5 h-5 transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Лента изображений -->
+        <div id="carousel-track" class="w-full h-full flex transition-transform duration-300 ease-out"></div>
+      </div>
+
+      <!-- Индикаторы слайдов -->
+      <div id="carousel-dots" class="flex items-center justify-center gap-2 py-3.5 bg-beige-canvas"></div>
+
+      <!-- Цена, название и подробное описание -->
+      <div class="px-5 pt-1 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <p id="modal-item-price" class="text-2xl font-extrabold text-navy-dark tracking-tight">0 UZS</p>
+          <span id="modal-item-category" class="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-navy-tint text-navy-light">
+            Категория
+          </span>
+        </div>
+
+        <h2 id="modal-item-title" class="text-xl font-bold text-navy-dark leading-snug">
+          Название товара
+        </h2>
+
+        <div class="h-[1px] w-full bg-navy-light/15 my-2"></div>
+
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-navy-light mb-1.5">Детали и состав</h3>
+          <p id="modal-item-desc" class="text-sm text-navy-dark/85 leading-relaxed whitespace-pre-line">
+            Подробное описание товара.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Закрепленная нижняя кнопка «Купить сейчас» -->
+    <div class="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-navy-light/15 px-5 py-3.5" style="padding-bottom: calc(14px + var(--safe-bottom));">
+      <div class="max-w-lg mx-auto">
+        <button
+          onclick="handleBuyNow()"
+          class="w-full py-4 bg-navy-dark text-beige-warm font-extrabold text-base rounded-[20px] shadow-lg shadow-navy-dark/20 active:scale-[0.985] transition-transform flex items-center justify-center gap-2"
+        >
+          <span>Купить сейчас</span>
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14M12 5l7 7-7 7"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       МОДАЛЬНОЕ ОКНО 2: ОФОРМЛЕНИЕ ЗАКАЗА («Оформление заказа»)
+  ========================================================== -->
+  <div id="buying-modal" class="fixed inset-0 z-50 bg-beige-canvas slide-up-sheet flex flex-col">
+    <div class="px-5 pt-4 pb-3 bg-beige-canvas">
+      <div class="max-w-lg mx-auto flex items-center justify-between">
+        <h2 class="text-xl font-extrabold text-navy-dark tracking-tight">Оформление заказа</h2>
+        <button
+          onclick="closeBuyingModal()"
+          class="w-9 h-9 rounded-full bg-navy-tint text-navy-dark flex items-center justify-center active:scale-90 transition-transform"
+          aria-label="Закрыть оформление заказа"
+        >
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="max-w-lg mx-auto h-[1.5px] bg-navy-light/20 mt-3.5"></div>
+    </div>
+
+    <div id="buying-items-scroll" class="flex-1 overflow-y-auto px-4 pt-2 pb-36">
+      <div class="max-w-lg mx-auto">
+        <p class="text-[11px] font-semibold text-navy-light mb-3 flex items-center justify-between">
+          <span>Выбранные товары сохранены в разделе «Заказы»</span>
+          <span>← Смахните влево для удаления</span>
+        </p>
+
+        <div id="buying-items-list" class="space-y-3"></div>
+
+        <div id="buying-empty-msg" class="hidden py-20 text-center">
+          <p class="text-base font-bold text-navy-dark mb-2">В этом заказе нет товаров</p>
+          <button
+            onclick="closeBuyingModal(); navigateTo('catalogue');"
+            class="px-5 py-2.5 bg-navy-dark text-beige-warm text-xs font-bold rounded-[14px]"
+          >
+            Перейти в каталог
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Нижняя панель итоговой стоимости -->
+    <div class="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-navy-light/20 px-5 py-4" style="padding-bottom: calc(16px + var(--safe-bottom));">
+      <div class="max-w-lg mx-auto space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-sm font-semibold text-navy-light">Итоговая стоимость</span>
+          <span id="buying-overall-price" class="text-xl font-extrabold text-navy-dark">0 UZS</span>
+        </div>
+        <button
+          id="order-now-btn"
+          onclick="submitOrderNow()"
+          class="w-full py-4 bg-navy-dark text-beige-warm font-extrabold text-base rounded-[20px] shadow-lg shadow-navy-dark/20 active:scale-[0.985] transition-transform disabled:opacity-40"
+        >
+          Заказать сейчас
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       МОДАЛЬНОЕ ОКНО 3: ФИЛЬТРЫ КАТАЛОГА (75% ВЫСОТЫ ЭКРАНА)
+  ========================================================== -->
+  <div id="filter-backdrop" onclick="closeFilterModal()" class="fixed inset-0 z-50 bg-navy-dark/50 backdrop-blur-[2px] modal-backdrop"></div>
+  <div id="filter-modal" class="fixed bottom-0 left-0 right-0 z-50 h-[75vh] bg-beige-canvas rounded-t-[30px] shadow-2xl slide-up-sheet flex flex-col">
+    <div class="pt-3 pb-2 flex justify-center">
+      <div class="w-11 h-1.5 rounded-full bg-navy-light/30"></div>
+    </div>
+
+    <div class="px-6 pb-3 flex items-center justify-between border-b border-navy-light/15">
+      <h3 class="text-xl font-extrabold text-navy-dark">Фильтры</h3>
+      <button onclick="resetFilters()" class="text-xs font-bold text-navy-light hover:text-navy-dark underline">
+        Сбросить всё
+      </button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto px-6 py-5 space-y-6">
+      <!-- Диапазон цен -->
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <label class="text-sm font-extrabold text-navy-dark">Диапазон цен (UZS)</label>
+          <span id="filter-price-display" class="text-xs font-bold text-navy-light bg-navy-tint px-2.5 py-1 rounded-lg">
+            200 000 – 2 000 000 UZS
+          </span>
+        </div>
+
+        <div class="range-slider-wrap mt-3">
+          <div class="range-track-bg"></div>
+          <div id="range-track-fill" class="range-track-active"></div>
+          <input id="price-min-slider" type="range" min="200000" max="2000000" step="50000" value="200000" class="dual-range" oninput="handlePriceSliderChange()" />
+          <input id="price-max-slider" type="range" min="200000" max="2000000" step="50000" value="2000000" class="dual-range" oninput="handlePriceSliderChange()" />
+        </div>
+
+        <div class="flex justify-between text-[11px] font-semibold text-navy-light mt-1">
+          <span>200 000 UZS</span>
+          <span>2 000 000 UZS</span>
+        </div>
+      </div>
+
+      <!-- Кнопки категорий -->
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <label class="text-sm font-extrabold text-navy-dark">Категории</label>
+          <span class="text-[11px] text-navy-light font-medium">Не выбрано = все товары</span>
+        </div>
+        <div id="filter-category-buttons" class="grid grid-cols-2 gap-2.5"></div>
+      </div>
+    </div>
+
+    <div class="px-6 py-4 bg-white border-t border-navy-light/15" style="padding-bottom: calc(16px + var(--safe-bottom));">
+      <button
+        onclick="applyFilters()"
+        class="w-full py-3.5 bg-navy-dark text-beige-warm font-extrabold text-sm rounded-[18px] shadow-md active:scale-[0.985] transition-transform"
+      >
+        Показать товары
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       ВСПЛЫВАЮЩЕЕ УВЕДОМЛЕНИЕ (ТОСТ)
+  ========================================================== -->
+  <div id="toast-banner" class="fixed top-16 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 transition-all duration-300 -translate-y-2">
+    <div id="toast-inner" class="px-4 py-2.5 rounded-full bg-navy-dark text-beige-warm text-xs font-bold shadow-xl flex items-center gap-2 whitespace-nowrap">
+      <span id="toast-text">Уведомление</span>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       ЛОГИКА ПРИЛОЖЕНИЯ + FIREBASE v13.4.0
+  ========================================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+    import { getFirestore, collection, addDoc, getDocs, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCe87jREYm508tKtPkRmnNimxec6InTB5U",
+      authDomain: "iwant-33bcc.firebaseapp.com",
+      projectId: "iwant-33bcc",
+      storageBucket: "iwant-33bcc.firebasestorage.app",
+      messagingSenderId: "662566500647",
+      appId: "1:662566500647:web:fd9e3f27ae022a3aca9102"
+    };
+
+    let db = null;
+    try {
+      const app = initializeApp(firebaseConfig);
+      db = getFirestore(app);
+    } catch (err) {
+      console.warn("Firebase запущен в автономном режиме:", err);
+    }
+
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      try {
+        tg.setHeaderColor('#FAF8F5');
+        tg.setBackgroundColor('#FAF8F5');
+      } catch (_) {}
+    }
+
+    function triggerHaptic(type = 'light') {
+      try {
+        if (tg?.HapticFeedback) {
+          if (type === 'success') tg.HapticFeedback.notificationOccurred('success');
+          else if (type === 'warning') tg.HapticFeedback.notificationOccurred('warning');
+          else tg.HapticFeedback.impactOccurred(type);
+        }
+      } catch (_) {}
+    }
+
+    // =========================================================
+    // 1. КАТАЛОГ ТОВАРОВ НА РУССКОМ ЯЗЫКЕ (30 МОДЕЛЕЙ)
+    // =========================================================
+    const CATEGORIES = ['Джинсы', 'Головные уборы', 'Ремни', 'Рубашки', 'Сумки', 'Другое'];
+
+    const CATEGORY_ALIASES = {
+      'Jeans': 'Джинсы',
+      'Hats': 'Головные уборы',
+      'Belts': 'Ремни',
+      'Shirts': 'Рубашки',
+      'Bags': 'Сумки',
+      'Others': 'Другое'
+    };
+
+    function normalizeCategory(cat) {
+      return CATEGORY_ALIASES[cat] || cat || 'Другое';
+    }
+
+    window.getFallbackSVG = function(label = 'IWANT BOUTIQUE') {
+      const safeLabel = encodeURIComponent(label.slice(0, 20));
+      return `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='600' viewBox='0 0 600 600'><rect width='600' height='600' fill='%23E9EEF6'/><rect x='36' y='36' width='528' height='528' rx='32' fill='none' stroke='%232C446E' stroke-width='4'/><text x='300' y='290' font-family='sans-serif' font-size='28' font-weight='800' fill='%230B192C' text-anchor='middle' letter-spacing='4'>IWANT BOUTIQUE</text><text x='300' y='335' font-family='sans-serif' font-size='18' font-weight='600' fill='%232C446E' text-anchor='middle'>${safeLabel}</text></svg>`;
+    };
+
+    const PRODUCTS = [
+      {
+        id: 'iw-01',
+        title: 'Пуховик Arctic Down Navy',
+        shortDesc: 'Гусиный пух 750-fill и матовая водоотталкивающая ткань',
+        longDesc: 'Создан для морозной зимы. Выполнен из ветрозащитного японского нейлона рипстоп с утеплителем из гусиного пуха 750-fill, внутренними манжетами от ветра, карманами с флисовой подкладкой и высоким регулируемым воротником-стойкой.',
+        price: 1650000,
+        category: 'Другое',
+        images: [
+          'https://images.unsplash.com/photo-1544923246-77307dd654cb?auto=format&fit=crop&w=800&q=80',
+          'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=800&q=80',
+          'https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=800&q=80'
+        ]
+      },
+      {
+        id: 'iw-02',
+        title: 'Прямые джинсы из необработанного селвидж-денима',
+        shortDesc: 'Японский селвидж-деним 14 унций, прямой крой',
+        longDesc: 'Сшиты из японского селвидж-денима плотностью 14 унций с красной кромкой, сотканного на винтажных станках. Фурнитура из матового пьютера, усиленные цепные швы и классический прямой силуэт.',
+        price: 780000,
+        category: 'Джинсы',
+        images: [
+          'https://images.unsplash.com/photo-1542272604-787c3835535d?auto=format&fit=crop&w=800&q=80',
+          'https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=800&q=80'
+        ]
+      },
+      {
+        id: 'iw-03',
+        title: 'Шапка бини из мериносовой шерсти',
+        shortDesc: '100% тончайшая итальянская шерсть мериноса',
+        longDesc: 'Связана из 100% итальянской шерсти мериноса экстра-класса для комфортного тепла без раздражения кожи. Двойной отворот надежно защищает от холодного зимнего ветра.',
+        price: 260000,
+        category: 'Головные уборы',
+        images: [
+          'https://images.unsplash.com/photo-1576871337632-b9aef4c17ab9?auto=format&fit=crop&w=800&q=80',
+          'https://images.unsplash.com/photo-1510598969022-c4c6c5d05769?auto=format&fit=crop&w=800&q=80'
+        ]
+      },
+      {
+        id: 'iw-04',
+        title: 'Ремень из седельной кожи растительного дубления',
+        shortDesc: 'Итальянская кожа с матовой металлической пряжкой',
+        longDesc: 'Вырезан вручную из полнозернистой итальянской кожи толщиной 3,8 мм растительного дубления. Края отполированы вручную, дополнен цельной пряжкой с пескоструйной обработкой.',
+        price: 390000,
+        category: 'Ремни',
+        images: [
+          'https://images.unsplash.com/photo-1624222247344-550fb60583dc?auto=format&fit=crop&w=800&q=80',
+          'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=800&q=80'
+        ]
+      },
+      {
+        id: 'iw-05',
+        title: 'Плотная фланелевая рубашка-овершот',
+        shortDesc: 'Органический хлопок 320 г/м² с двойным начесом',
+        longDesc: 'Универсальная модель для зимней многослойности из плотного органического хлопка 320 г/м². Пуговицы из ореха корозо, усиленные боковые швы и два нагрудных кармана с клапанами.',
+        price: 620000,
+        category: 'Рубашки',
+        images: [
+          'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=800&q=80',
+          'https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?auto=format&fit=crop&w=800&q=80'
+        ]
+      },
+      {
+        id: 'iw-06',
+        title: 'Структурированная сумка-тоут кроссбоди',
+        shortDesc: 'Баллистический нейлон Cordura с магнитной застежкой Fidlock',
+        longDesc: 'Создана для ежедневного ритма города. Изготовлена из водостойкого баллистического нейлона 1000D с мягким отделением для ноутбука до 14 дюймов и быстросъемной магнитной фурнитурой.',
+        price: 890000,
+        category: 'Сумки',
+        images: [
+          'https://images.unsplash.com/photo-1548036328-c9fa89d128fa?auto=format&fit=crop&w=800&q=80',
+          'https://images.unsplash.com/photo-1590874103328-eac38a683ce7?auto=format&fit=crop&w=800&q=80'
+        ]
+      },
+      {
+        id: 'iw-07',
+        title: 'Двухслойное шерстяное пальто',
+        shortDesc: '80% натуральная шерсть, свободный крой со спущенным плечом',
+        longDesc: 'Пальто ручной отделки из двухслойной натуральной шерсти без подкладки, обеспечивающее идеальную посадку поверх объемного трикотажа. Роговые пуговицы и глубокие прорезные карманы.',
+        price: 1950000,
+        category: 'Другое',
+        images: [
+          'https://images.unsplash.com/photo-1539533018447-63fcce2678e3?auto=format&fit=crop&w=800&q=80',
+          'https://images.unsplash.com/photo-1520975954732-35dd22299614?auto=format&fit=crop&w=800&q=80'
+        ]
+      },
+      {
+        id: 'iw-08',
+        title: 'Графитовые джинсы карпентер',
+        shortDesc: 'Плотный вареный деним 13,5 унций с утилитарной петлей',
+        longDesc: 'Свободный силуэт из плотного денима 13,5 унций графитового оттенка. Тройные запошивочные швы, усиленные вставки на коленях и лаконичная строчка в тон ткани.',
+        price: 740000,
+        category: 'Джинсы',
+        images: [
+          'https://images.unsplash.com/photo-1604176354204-9268737828e4?auto=format&fit=crop&w=800&q=80',
+          'https://images.unsplash.com/photo-1582552938357-32b906df40cb?auto=format&fit=crop&w=800&q=80'
+        ]
+      },
+      {
+        id: 'iw-09',
+        title: 'Шерстяная шестиклинка с кожаным ремешком',
+        shortDesc: 'Плотная шерсть мельтон и ремешок из кожи растительного дубления',
+        longDesc: 'Зимняя версия классической бейсболки из плотной шерстяной ткани мельтон. Дополнена вышитой монограммой в тон и регулируемым ремешком из натуральной кожи.',
+        price: 310000,
+        category: 'Головные уборы',
+        images: [
+          'https://images.unsplash.com/photo-1588850561407-ed78c282e89b?auto=format&fit=crop&w=800&q=80',
+          'https://images.unsplash.com/photo-1534215754734-18e55d13e346?auto=format&fit=crop&w=800&q=80'
+        ]
+      },
+      {
+        id: 'iw-10',
+        title: 'Классическая оксфордская рубашка',
+        shortDesc: 'Длинноволокнистый хлопок Supima 240 г/м² и перламутровые пуговицы',
+        longDesc: 'Рубашка свободного кроя из премиального длинноволокнистого хлопка Supima. Ткань становится еще мягче с каждой стиркой, при этом воротник безупречно держит форму.',
+        price: 540000,
+        category: 'Рубашки',
+        images: [
+          'https://images.unsplash.com/photo-1598033129183-c4f50c736f10?auto=format&fit=crop&w=800&q=80',
+          'https://images.unsplash.com/photo-1607345366928-199ea26cfe3e?auto=format&fit=crop&w=800&q=80'
+        ]
+      },
+      {
+        id: 'iw-11',
+        title: 'Кожаная нагрудная сумка-слинг',
+        shortDesc: 'Зернистая телячья кожа с водонепроницаемой молнией YKK',
+        longDesc: 'Компактный эргономичный слинг из мягкой зернистой телячьей кожи. Основное отделение на двойной молнии, карман с микрофиброй для очков и прочный регулируемый ремень.',
+        price: 820000,
+        category: 'Сумки',
+        images: [
+          'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=800&q=80',
+          'https://images.unsplash.com/photo-1548036328-c9fa89d128fa?auto=format&fit=crop&w=800&q=80'
+        ]
+      },
+      {
+        id: 'iw-12',
+        title: 'Плетеный эластичный ремень с кожаной отделкой',
+        shortDesc: 'Вощеный хлопковый шнур и наконечники из натуральной кожи',
+        longDesc: 'Эластичное плетение из вощеного хлопка в сочетании с деталями из натуральной кожи и матовой серебристой пряжкой для точной регулировки посадки.',
+        price: 340000,
+        category: 'Ремни',
+        images: [
+          'https://images.unsplash.com/photo-1624222247344-550fb60583dc?auto=format&fit=crop&w=800&q=80',
+          'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=800&q=80'
+        ]
+      },
+      {
+        id: 'iw-13',
+        title: 'Свитер с высоким воротом из шерсти и кашемира',
+        shortDesc: '90% меринос / 10% кашемир, объемная вязка в рубчик',
+        longDesc: 'Мягкий свитер с высоким горлом, связанный плотной резинкой для надежной защиты от холода без лишнего объема. Рукава реглан и эластичные манжеты.',
+        price: 920000,
+        category: 'Другое',
+        images: [
+          'https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=800&q=80',
+          'https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?auto=format&fit=crop&w=800&q=80'
+        ]
+      },
+      {
+        id: 'iw-14',
+        title: 'Зауженные джинсы цвета экрю',
+        shortDesc: 'Неотбеленный натуральный деним плотностью 13 унций',
+        longDesc: 'Сшиты из неотбеленного денима оттенка экрю с естественной фактурой хлопка. Свободная посадка в бедрах и плавное сужение книзу.',
+        price: 760000,
+        category: 'Джинсы',
+        images: [
+          'https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=800&q=80',
+          'https://images.unsplash.com/photo-1542272604-787c3835535d?auto=format&fit=crop&w=800&q=80'
+        ]
+      },
+      {
+        id: 'iw-15',
+        title: 'Стеганая панама на флисовой подкладке',
+        shortDesc: 'Водоотталкивающий нейлон и теплый полярный флис внутри',
+        longDesc: 'Зимнее прочтение классической панамы. Стеганый внешний слой защищает от мокрого снега и ветра, а мягкий флис внутри сохраняет тепло.',
+        price: 290000,
+        category: 'Головные уборы',
+        images: [
+          'https://images.unsplash.com/photo-1534215754734-18e55d13e346?auto=format&fit=crop&w=800&q=80',
+          'https://images.unsplash.com/photo-1576871337632-b9aef4c17ab9?auto=format&fit=crop&w=800&q=80'
+        ]
+      },
+      {
+        id: 'iw-16',
+        title: 'Вельветовая рубашка свободного кроя',
+        shortDesc: 'Органический хлопок в рубчик 14-wale оттенка эспрессо',
+        longDesc: 'Фактурная рубашка из мягкого хлопкового вельвета 14-wale прямого силуэта. Можно носить застегнутой или как легкую верхнюю куртку поверх лонгслива.',
+        price: 650000,
+        category: 'Рубашки',
+        images: [
+          'https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?auto=format&fit=crop&w=800&q=80',
+          'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=800&q=80'
+        ]
+      },
+      {
+        id: 'iw-17',
+        title: 'Дорожная сумка Weekender из канваса и кожи',
+        shortDesc: 'Вощеный канвас 18 унций с ручками из седельной кожи',
+        longDesc: 'Идеальна для поездок на выходные. Плотный вощеный хлопок 18 унций устойчив к влаге и износу, дно усилено натуральной кожей и латунными ножками.',
+        price: 1380000,
+        category: 'Сумки',
+        images: [
+          'https://images.unsplash.com/photo-1590874103328-eac38a683ce7?auto=format&fit=crop&w=800&q=80',
+          'https://images.unsplash.com/photo-1548036328-c9fa89d128fa?auto=format&fit=crop&w=800&q=80'
+        ]
+      },
+      {
+        id: 'iw-18',
+        title: 'Строгий текстильный ремень с двумя кольцами',
+        shortDesc: 'Плотная нейлоновая стропа и анодированные алюминиевые кольца',
+        longDesc: 'Минималистичный утилитарный ремень из износостойкой нейлоновой ленты и матовых колец из авиационного алюминия.',
+        price: 240000,
+        category: 'Ремни',
+        images: [
+          'https://images.unsplash.com/photo-1624222247344-550fb60583dc?auto=format&fit=crop&w=800&q=80',
+          'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=800&q=80'
+        ]
+      },
+      {
+        id: 'iw-19',
+        title: 'Утепленный жилет из флиса шерпа',
+        shortDesc: 'Высоковорсовый переработанный флис с нагрудным карманом',
+        longDesc: 'Создан для ношения под верхнюю одежду или поверх худи. Плотный флис шерпа удерживает тепло тела, а нейлоновая окантовка защищает от продувания.',
+        price: 690000,
+        category: 'Другое',
+        images: [
+          'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=800&q=80',
+          'https://images.unsplash.com/photo-1544923246-77307dd654cb?auto=format&fit=crop&w=800&q=80'
+        ]
+      },
+      {
+        id: 'iw-20',
+        title: 'Широкие джинсы цвета глубокий индиго',
+        shortDesc: 'Хлопковый деним 13,75 унций с аккуратной строчкой в тон',
+        longDesc: 'Архитектурный широкий крой и высокая посадка. Темно-синий оттенок индиго придает модели сдержанный и аккуратный внешний вид.',
+        price: 810000,
+        category: 'Джинсы',
+        images: [
+          'https://images.unsplash.com/photo-1582552938357-32b906df40cb?auto=format&fit=crop&w=800&q=80',
+          'https://images.unsplash.com/photo-1604176354204-9268737828e4?auto=format&fit=crop&w=800&q=80'
+        ]
+      },
+      {
+        id: 'iw-21',
+        title: 'Кашемировая шапка-докер Navy',
+        shortDesc: '100% монгольский кашемир высшей категории в рубчик',
+        longDesc: 'Невесомая, но исключительно теплая шапка, связанная в две нити из отборного монгольского кашемира.',
+        price: 420000,
+        category: 'Головные уборы',
+        images: [
+          'https://images.unsplash.com/photo-1510598969022-c4c6c5d05769?auto=format&fit=crop&w=800&q=80',
+          'https://images.unsplash.com/photo-1576871337632-b9aef4c17ab9?auto=format&fit=crop&w=800&q=80'
+        ]
+      },
+      {
+        id: 'iw-22',
+        title: 'Рубашка из поплина с воротником-стойкой',
+        shortDesc: 'Плотный хлопковый поплин со скрытой планкой на пуговицах',
+        longDesc: 'Лаконичная рубашка со строгим воротником-стойкой, потайной застежкой на перламутровых пуговицах и удлиненными манжетами.',
+        price: 580000,
+        category: 'Рубашки',
+        images: [
+          'https://images.unsplash.com/photo-1607345366928-199ea26cfe3e?auto=format&fit=crop&w=800&q=80',
+          'https://images.unsplash.com/photo-1598033129183-c4f50c736f10?auto=format&fit=crop&w=800&q=80'
+        ]
+      },
+      {
+        id: 'iw-23',
+        title: 'Водонепроницаемый городской рюкзак Rolltop',
+        shortDesc: 'Объем 24 л, матовый рипстоп с защитным покрытием TPU',
+        longDesc: 'Герметичный рюкзак роллтоп для снега и дождя. Регулируемый объем 20–24 л, защищенное отделение для ноутбука 16 дюймов и дышащая спинка EVA.',
+        price: 1120000,
+        category: 'Сумки',
+        images: [
+          'https://images.unsplash.com/photo-1548036328-c9fa89d128fa?auto=format&fit=crop&w=800&q=80',
+          'https://images.unsplash.com/photo-1590874103328-eac38a683ce7?auto=format&fit=crop&w=800&q=80'
+        ]
+      },
+      {
+        id: 'iw-24',
+        title: 'Замшевый классический ремень Espresso',
+        shortDesc: 'Итальянская телячья замша с матовой палладиевой пряжкой',
+        longDesc: 'Бархатистая итальянская замша с подкладкой из гладкого нубука и тонкой минималистичной пряжкой с палладиевым покрытием.',
+        price: 440000,
+        category: 'Ремни',
+        images: [
+          'https://images.unsplash.com/photo-1624222247344-550fb60583dc?auto=format&fit=crop&w=800&q=80',
+          'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=800&q=80'
+        ]
+      },
+      {
+        id: 'iw-25',
+        title: 'Плотное худи из футера 480 г/м²',
+        shortDesc: 'Хлопковый футер-петля в теплом бежевом оттенке слоновой кости',
+        longDesc: 'Сшито из тяжелого хлопкового футера плотностью 480 г/м², устойчивого к усадке. Двойной объемный капюшон без шнурков для чистого силуэта.',
+        price: 720000,
+        category: 'Другое',
+        images: [
+          'https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?auto=format&fit=crop&w=800&q=80',
+          'https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=800&q=80'
+        ]
+      },
+      {
+        id: 'iw-26',
+        title: 'Свободные джинсы 90s светло-голубого оттенка',
+        shortDesc: 'Органический деним с деликатной винтажной варкой',
+        longDesc: 'Аутентичный свободный крой 1990-х из органического хлопка 13 унций с мягкой текстурой с первого дня носки.',
+        price: 750000,
+        category: 'Джинсы',
+        images: [
+          'https://images.unsplash.com/photo-1542272604-787c3835535d?auto=format&fit=crop&w=800&q=80',
+          'https://images.unsplash.com/photo-1582552938357-32b906df40cb?auto=format&fit=crop&w=800&q=80'
+        ]
+      },
+      {
+        id: 'iw-27',
+        title: 'Вельветовая пятиклинка с прямым козырьком',
+        shortDesc: 'Мягкий вельвет 8-wale с тканым шевроном',
+        longDesc: 'Кепка-пятиклинка из фактурного хлопкового вельвета 8-wale с металлическими люверсами и регулируемой застежкой.',
+        price: 270000,
+        category: 'Головные уборы',
+        images: [
+          'https://images.unsplash.com/photo-1588850561407-ed78c282e89b?auto=format&fit=crop&w=800&q=80',
+          'https://images.unsplash.com/photo-1534215754734-18e55d13e346?auto=format&fit=crop&w=800&q=80'
+        ]
+      },
+      {
+        id: 'iw-28',
+        title: 'Рубашка из шерсти и тенсела',
+        shortDesc: 'Струящаяся саржа с терморегуляцией в оттенке темного сланца',
+        longDesc: 'Сочетание шерсти мериноса и лиоцелла Tencel обеспечивает естественную терморегуляцию и благородную драпировку.',
+        price: 680000,
+        category: 'Рубашки',
+        images: [
+          'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=800&q=80',
+          'https://images.unsplash.com/photo-1607345366928-199ea26cfe3e?auto=format&fit=crop&w=800&q=80'
+        ]
+      },
+      {
+        id: 'iw-29',
+        title: 'Кожаный чехол-кроссбоди для телефона и паспорта',
+        shortDesc: 'Вертикальная сумка-сакош из темно-синей кожи',
+        longDesc: 'Создан для удобного ношения без рук. Вмещает любой смартфон, паспорт и до 4 банковских карт в тонком корпусе из кожи растительного дубления.',
+        price: 510000,
+        category: 'Сумки',
+        images: [
+          'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=800&q=80',
+          'https://images.unsplash.com/photo-1590874103328-eac38a683ce7?auto=format&fit=crop&w=800&q=80'
+        ]
+      },
+      {
+        id: 'iw-30',
+        title: 'Двусторонний кожаный ремень',
+        shortDesc: 'Черный и темно-синий цвета с поворотной пряжкой',
+        longDesc: 'Два универсальных оттенка в одном аксессуаре. Поверните матовую пряжку, чтобы мгновенно сменить сторону с гладкой черной на темно-синюю телячью кожу.',
+        price: 460000,
+        category: 'Ремни',
+        images: [
+          'https://images.unsplash.com/photo-1624222247344-550fb60583dc?auto=format&fit=crop&w=800&q=80',
+          'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=800&q=80'
+        ]
+      }
+    ];
+
+    const NEWS_POSTS = [
+      {
+        id: 'news-1',
+        image: 'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1000&q=85',
+        text: 'ЗИМНЯЯ КАПСУЛА 2026: Продуманные силуэты для морозного утра — плотный японский рипстоп, гусиный пух 750-fill и двухслойная шерсть уже в наличии.'
+      },
+      {
+        id: 'news-2',
+        image: 'https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?auto=format&fit=crop&w=1000&q=85',
+        text: 'ВНУТРИ АТЕЛЬЕ: Каждый шов нашего селвидж-денима и изделий из натуральной кожи проходит проверку на прочность для многолетней носки.'
+      },
+      {
+        id: 'news-3',
+        image: 'https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=1000&q=85',
+        text: 'ДОСТАВКА ДЕНЬ В ДЕНЬ ПО ТАШКЕНТУ: Оформляйте заказ прямо в приложении IWANT BOUTIQUE и получите персональную примерку у двери в течение нескольких часов.'
+      }
+    ];
+
+    // =========================================================
+    // 2. СОСТОЯНИЕ ПРИЛОЖЕНИЯ И LOCALSTORAGE
+    // =========================================================
+    const STORAGE_KEYS = {
+      LIKED: 'iwant_liked_ids_v1',
+      ORDERS: 'iwant_pending_orders_v1'
+    };
+
+    let state = {
+      activeTab: 'home',
+      likedIds: JSON.parse(localStorage.getItem(STORAGE_KEYS.LIKED) || '[]'),
+      pendingOrders: JSON.parse(localStorage.getItem(STORAGE_KEYS.ORDERS) || '[]'),
+      currentModalItem: null,
+      carouselIndex: 0,
+      filters: {
+        minPrice: 200000,
+        maxPrice: 2000000,
+        categories: []
+      },
+      catalogueLoadedCount: 0,
+      catalogueBatchSize: 10,
+      isLoadingMore: false
+    };
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEYS.LIKED, JSON.stringify(state.likedIds));
+      localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(state.pendingOrders));
+      updateNavBadges();
+    }
+
+    function formatUZS(amount) {
+      return Number(amount).toLocaleString('ru-RU').replace(/,/g, ' ') + ' UZS';
+    }
+
+    function showToast(message) {
+      const banner = document.getElementById('toast-banner');
+      const text = document.getElementById('toast-text');
+      text.textContent = message;
+      banner.classList.remove('opacity-0', '-translate-y-2');
+      banner.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        banner.classList.add('opacity-0', '-translate-y-2');
+        banner.classList.remove('opacity-100', 'translate-y-0');
+      }, 2400);
+    }
+
+    function updateNavBadges() {
+      const likedDot = document.getElementById('nav-liked-dot');
+      const ordersBadge = document.getElementById('nav-orders-badge');
+
+      if (state.likedIds.length > 0) {
+        likedDot.classList.remove('hidden');
+      } else {
+        likedDot.classList.add('hidden');
+      }
+
+      if (state.pendingOrders.length > 0) {
+        ordersBadge.textContent = state.pendingOrders.length;
+        ordersBadge.classList.remove('hidden');
+      } else {
+        ordersBadge.classList.add('hidden');
+      }
+    }
+
+    // =========================================================
+    // 3. НАВИГАЦИЯ ПО РАЗДЕЛАМ
+    // =========================================================
+    window.navigateTo = function(tabName) {
+      state.activeTab = tabName;
+      triggerHaptic('light');
+
+      ['home', 'catalogue', 'liked', 'orders', 'news'].forEach(sec => {
+        const el = document.getElementById(`section-${sec}`);
+        if (sec === tabName) el.classList.remove('hidden');
+        else el.classList.add('hidden');
+      });
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.tab === tabName) btn.classList.add('active');
+        else btn.classList.remove('active');
+      });
+
+      if (tabName === 'catalogue' && state.catalogueLoadedCount === 0) {
+        resetAndLoadCatalogue();
+      } else if (tabName === 'liked') {
+        renderLikedSection();
+      } else if (tabName === 'orders') {
+        renderOrdersSection();
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    // =========================================================
+    // 4. ГЕНЕРАТОР КАРТОЧЕК ТОВАРОВ
+    // =========================================================
+    function createProductCardHTML(product) {
+      return `
+        <article
+          onclick="openItemModal('${product.id}')"
+          class="product-card cursor-pointer flex flex-col"
+        >
+          <div class="w-full aspect-square bg-navy-tint overflow-hidden relative">
+            <img
+              src="${product.images[0]}"
+              alt="${product.title}"
+              loading="lazy"
+              onerror="this.onerror=null;this.src=getFallbackSVG('${product.title.replace(/'/g, '')}')"
+              class="w-full h-full object-cover"
+            />
+          </div>
+          <div class="p-3 flex flex-col gap-0.5">
+            <p class="text-[14px] font-extrabold text-navy-dark tracking-tight">
+              ${formatUZS(product.price)}
+            </p>
+            <h3 class="line-1 text-[13px] font-bold text-navy-dark">
+              ${product.title}
+            </h3>
+            <p class="line-1 text-[11.5px] font-medium text-navy-light/85">
+              ${product.shortDesc}
+            </p>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderHomeNewestItems() {
+      const grid = document.getElementById('home-newest-grid');
+      const newestTwenty = CATALOG_ITEMS.slice(0, 20);
+      grid.innerHTML = newestTwenty.map(createProductCardHTML).join('');
+    }
+
+    // =========================================================
+    // 5. МОДАЛЬНОЕ ОКНО КАРТОЧКИ ТОВАРА
+    // =========================================================
+    window.openItemModal = function(productId) {
+      const product = CATALOG_ITEMS.find(p => p.id === productId);
+      if (!product) return;
+
+      triggerHaptic('light');
+      state.currentModalItem = product;
+      state.carouselIndex = 0;
+
+      const track = document.getElementById('carousel-track');
+      track.style.transform = 'translateX(0%)';
+      track.innerHTML = product.images.map((imgUrl, idx) => `
+        <div class="w-full h-full flex-shrink-0">
+          <img
+            src="${imgUrl}"
+            alt="${product.title} фото ${idx + 1}"
+            onerror="this.onerror=null;this.src=getFallbackSVG('${product.title.replace(/'/g, '')}')"
+            class="w-full h-full object-cover pointer-events-none"
+          />
+        </div>
+      `).join('');
+
+      renderCarouselDots();
+
+      document.getElementById('modal-item-price').textContent = formatUZS(product.price);
+      document.getElementById('modal-item-category').textContent = normalizeCategory(product.category);
+      document.getElementById('modal-item-title').textContent = product.title;
+      document.getElementById('modal-item-desc').textContent = product.longDesc;
+
+      updateModalLikeButtonUI();
+
+      document.getElementById('item-modal-scroll').scrollTop = 0;
+      document.getElementById('item-detail-modal').classList.add('active');
+      document.body.style.overflow = 'hidden';
+    };
+
+    window.closeItemModal = function() {
+      document.getElementById('item-detail-modal').classList.remove('active');
+      if (!document.getElementById('buying-modal').classList.contains('active')) {
+        document.body.style.overflow = '';
+      }
+    };
+
+    function renderCarouselDots() {
+      const dotsContainer = document.getElementById('carousel-dots');
+      const total = state.currentModalItem?.images.length || 0;
+      dotsContainer.innerHTML = Array.from({ length: total }).map((_, idx) => {
+        const active = idx === state.carouselIndex;
+        return `
+          <button
+            onclick="goToCarouselSlide(${idx})"
+            aria-label="Фото ${idx + 1}"
+            class="h-2 rounded-full transition-all duration-300 ${active ? 'w-6 bg-navy-dark' : 'w-2 bg-navy-light/30'}"
+          ></button>
+        `;
+      }).join('');
+    }
+
+    window.goToCarouselSlide = function(index) {
+      if (!state.currentModalItem) return;
+      const max = state.currentModalItem.images.length - 1;
+      state.carouselIndex = Math.max(0, Math.min(index, max));
+      document.getElementById('carousel-track').style.transform = `translateX(-${state.carouselIndex * 100}%)`;
+      renderCarouselDots();
+    };
+
+    (function setupCarouselSwipe() {
+      const track = document.getElementById('carousel-track');
+      let startX = 0;
+      let deltaX = 0;
+      let isDragging = false;
+
+      function onStart(clientX) {
+        if (!state.currentModalItem) return;
+        isDragging = true;
+        startX = clientX;
+        deltaX = 0;
+        track.style.transition = 'none';
+      }
+
+      function onMove(clientX) {
+        if (!isDragging) return;
+        deltaX = clientX - startX;
+        const containerWidth = track.offsetWidth || 1;
+        const basePercent = -state.carouselIndex * 100;
+        const dragPercent = (deltaX / containerWidth) * 100;
+        track.style.transform = `translateX(${basePercent + dragPercent}%)`;
+      }
+
+      function onEnd() {
+        if (!isDragging) return;
+        isDragging = false;
+        track.style.transition = 'transform 0.3s cubic-bezier(0.22, 1, 0.36, 1)';
+        const threshold = 45;
+        if (deltaX < -threshold && state.carouselIndex < state.currentModalItem.images.length - 1) {
+          state.carouselIndex++;
+          triggerHaptic('light');
+        } else if (deltaX > threshold && state.carouselIndex > 0) {
+          state.carouselIndex--;
+          triggerHaptic('light');
+        }
+        goToCarouselSlide(state.carouselIndex);
+      }
+
+      track.addEventListener('touchstart', e => onStart(e.touches[0].clientX), { passive: true });
+      track.addEventListener('touchmove', e => onMove(e.touches[0].clientX), { passive: true });
+      track.addEventListener('touchend', onEnd);
+
+      track.addEventListener('mousedown', e => onStart(e.clientX));
+      window.addEventListener('mousemove', e => onMove(e.clientX));
+      window.addEventListener('mouseup', onEnd);
+    })();
+
+    function updateModalLikeButtonUI() {
+      if (!state.currentModalItem) return;
+      const isLiked = state.likedIds.includes(state.currentModalItem.id);
+      const icon = document.getElementById('modal-like-icon');
+      if (isLiked) {
+        icon.setAttribute('fill', '#D9383A');
+        icon.setAttribute('stroke', '#D9383A');
+      } else {
+        icon.setAttribute('fill', 'none');
+        icon.setAttribute('stroke', '#0B192C');
+      }
+    }
+
+    window.toggleLikeCurrentItem = function() {
+      if (!state.currentModalItem) return;
+      const id = state.currentModalItem.id;
+      const btn = document.getElementById('modal-like-btn');
+      btn.classList.remove('heart-pop');
+      void btn.offsetWidth;
+      btn.classList.add('heart-pop');
+
+      const idx = state.likedIds.indexOf(id);
+      if (idx === -1) {
+        state.likedIds.unshift(id);
+        triggerHaptic('success');
+        showToast('Добавлено в избранное');
+      } else {
+        state.likedIds.splice(idx, 1);
+        triggerHaptic('light');
+        showToast('Удалено из избранного');
+      }
+
+      saveState();
+      updateModalLikeButtonUI();
+      if (state.activeTab === 'liked') renderLikedSection();
+    };
+
+    // =========================================================
+    // 6. ОФОРМЛЕНИЕ ЗАКАЗА
+    // =========================================================
+    window.handleBuyNow = function() {
+      if (!state.currentModalItem) return;
+      triggerHaptic('medium');
+
+      const orderEntry = {
+        uid: 'ord_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+        productId: state.currentModalItem.id,
+        addedAt: Date.now()
+      };
+      state.pendingOrders.unshift(orderEntry);
+      saveState();
+
+      closeItemModal();
+      openBuyingModal();
+    };
+
+    window.openBuyingModalFromOrders = function() {
+      triggerHaptic('light');
+      openBuyingModal();
+    };
+
+    function openBuyingModal() {
+      renderBuyingModalItems();
+      document.getElementById('buying-modal').classList.add('active');
+      document.body.style.overflow = 'hidden';
+    }
+
+    window.closeBuyingModal = function() {
+      document.getElementById('buying-modal').classList.remove('active');
+      document.body.style.overflow = '';
+      if (state.activeTab === 'orders') {
+        renderOrdersSection();
+      }
+    };
+
+    function renderBuyingModalItems() {
+      const list = document.getElementById('buying-items-list');
+      const emptyMsg = document.getElementById('buying-empty-msg');
+      const overallEl = document.getElementById('buying-overall-price');
+      const orderBtn = document.getElementById('order-now-btn');
+
+      if (state.pendingOrders.length === 0) {
+        list.innerHTML = '';
+        emptyMsg.classList.remove('hidden');
+        overallEl.textContent = '0 UZS';
+        orderBtn.disabled = true;
+        return;
+      }
+
+      emptyMsg.classList.add('hidden');
+      orderBtn.disabled = false;
+
+      let total = 0;
+      list.innerHTML = state.pendingOrders.map(entry => {
+        const product = CATALOG_ITEMS.find(p => p.id === entry.productId);
+        if (!product) return '';
+        total += product.price;
+        return createSwipeableRowHTML({
+          uid: entry.uid,
+          product,
+          type: 'order',
+          compactRightPrice: true
+        });
+      }).join('');
+
+      overallEl.textContent = formatUZS(total);
+      attachSwipeDeleteListeners(list, 'order');
+    }
+
+    window.submitOrderNow = async function() {
+      if (state.pendingOrders.length === 0) return;
+
+      const orderBtn = document.getElementById('order-now-btn');
+      orderBtn.disabled = true;
+      orderBtn.textContent = 'Отправляем заказ...';
+
+      const orderedItems = state.pendingOrders.map(entry => {
+        const p = CATALOG_ITEMS.find(prod => prod.id === entry.productId);
+        return p ? { id: p.id, title: p.title, price: p.price } : null;
+      }).filter(Boolean);
+
+      const totalUZS = orderedItems.reduce((sum, item) => sum + item.price, 0);
+      const tgUser = tg?.initDataUnsafe?.user || null;
+
+      const orderPayload = {
+        store: STORE_ID.toUpperCase(),
+        storeId: STORE_ID,
+        items: orderedItems,
+        totalUZS,
+        telegramUser: tgUser ? {
+          id: tgUser.id,
+          username: tgUser.username || '',
+          first_name: tgUser.first_name || ''
+        } : 'guest_web_user',
+        status: 'new',
+        createdAtLocal: new Date().toISOString()
+      };
+
+      try {
+        if (db) {
+          await addDoc(collection(db, 'orders'), {
+            ...orderPayload,
+            createdAt: serverTimestamp()
+          });
+        }
+      } catch (err) {
+        console.warn('Ошибка записи в Firestore:', err);
+      }
+
+      state.pendingOrders = [];
+      saveState();
+
+      triggerHaptic('success');
+      orderBtn.textContent = 'Заказать сейчас';
+      closeBuyingModal();
+      showToast('Заказ отправлен менеджерам! Спасибо.');
+
+      if (state.activeTab === 'orders') {
+        renderOrdersSection();
+      }
+    };
+
+    // =========================================================
+    // 7. СВАЙП ВЛЕВО ДЛЯ УДАЛЕНИЯ
+    // =========================================================
+    function createSwipeableRowHTML({ uid, product, type }) {
+      return `
+        <div class="swipe-item-wrapper" data-uid="${uid}" data-type="${type}">
+          <div class="swipe-delete-bg">
+            <div class="flex items-center gap-1.5 font-extrabold text-xs uppercase tracking-wider">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"/>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                <path d="M10 11v6M14 11v6"/>
+              </svg>
+              <span>Удалить</span>
+            </div>
+          </div>
+
+          <div class="swipe-card-surface p-2.5 flex items-center gap-3 cursor-pointer" onclick="handleSwipeCardTap(event, '${product.id}')">
+            <img
+              src="${product.images[0]}"
+              alt="${product.title}"
+              onerror="this.onerror=null;this.src=getFallbackSVG('${product.title.replace(/'/g, '')}')"
+              class="w-16 h-16 rounded-[14px] object-cover flex-shrink-0 bg-navy-tint"
+            />
+            <div class="flex-1 min-w-0 pr-1">
+              <h4 class="text-[13.5px] font-bold text-navy-dark leading-snug line-clamp-2">
+                ${product.title}
+              </h4>
+              <p class="text-[11px] text-navy-light mt-0.5">${normalizeCategory(product.category)}</p>
+            </div>
+            <div class="text-right flex-shrink-0">
+              <p class="text-[13px] font-extrabold text-navy-dark whitespace-nowrap">
+                ${formatUZS(product.price)}
+              </p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    window._suppressCardClick = false;
+    window.handleSwipeCardTap = function(e, productId) {
+      if (window._suppressCardClick) {
+        window._suppressCardClick = false;
+        return;
+      }
+      if (!document.getElementById('buying-modal').classList.contains('active')) {
+        openItemModal(productId);
+      }
+    };
+
+    function attachSwipeDeleteListeners(container, type) {
+      const wrappers = container.querySelectorAll('.swipe-item-wrapper');
+      wrappers.forEach(wrapper => {
+        const surface = wrapper.querySelector('.swipe-card-surface');
+        const uid = wrapper.dataset.uid;
+        let startX = 0;
+        let currentX = 0;
+        let dragging = false;
+
+        function onStart(clientX) {
+          startX = clientX;
+          currentX = 0;
+          dragging = true;
+          surface.classList.add('dragging');
+        }
+
+        function onMove(clientX) {
+          if (!dragging) return;
+          const diff = clientX - startX;
+          if (diff < 0) {
+            currentX = Math.max(diff, -160);
+            surface.style.transform = `translateX(${currentX}px)`;
+            if (Math.abs(currentX) > 8) {
+              window._suppressCardClick = true;
+            }
+          }
+        }
+
+        function onEnd() {
+          if (!dragging) return;
+          dragging = false;
+          surface.classList.remove('dragging');
+
+          if (currentX <= -78) {
+            triggerHaptic('warning');
+            surface.classList.add('deleted-flash');
+            setTimeout(() => {
+              wrapper.classList.add('removing');
+              setTimeout(() => {
+                removeItemByTypeAndUid(type, uid);
+              }, 280);
+            }, 180);
+          } else {
+            surface.style.transform = 'translateX(0px)';
+            setTimeout(() => { window._suppressCardClick = false; }, 50);
+          }
+        }
+
+        surface.addEventListener('touchstart', e => onStart(e.touches[0].clientX), { passive: true });
+        surface.addEventListener('touchmove', e => onMove(e.touches[0].clientX), { passive: true });
+        surface.addEventListener('touchend', onEnd);
+
+        surface.addEventListener('mousedown', e => onStart(e.clientX));
+        window.addEventListener('mousemove', e => onMove(e.clientX));
+        window.addEventListener('mouseup', onEnd);
+      });
+    }
+
+    function removeItemByTypeAndUid(type, uid) {
+      if (type === 'order') {
+        state.pendingOrders = state.pendingOrders.filter(item => item.uid !== uid);
+        saveState();
+        if (document.getElementById('buying-modal').classList.contains('active')) {
+          renderBuyingModalItems();
+        }
+        if (state.activeTab === 'orders') {
+          renderOrdersSection();
+        }
+      } else if (type === 'liked') {
+        state.likedIds = state.likedIds.filter(id => id !== uid);
+        saveState();
+        renderLikedSection();
+      }
+    }
+
+    // =========================================================
+    // 8. ОТРИСОВКА ИЗБРАННОГО И ЗАКАЗОВ
+    // =========================================================
+    function renderLikedSection() {
+      const list = document.getElementById('liked-list');
+      const empty = document.getElementById('liked-empty-state');
+      const pill = document.getElementById('liked-count-pill');
+
+      pill.textContent = state.likedIds.length;
+
+      if (state.likedIds.length === 0) {
+        list.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      list.innerHTML = state.likedIds.map(id => {
+        const product = CATALOG_ITEMS.find(p => p.id === id);
+        if (!product) return '';
+        return createSwipeableRowHTML({
+          uid: product.id,
+          product,
+          type: 'liked'
+        });
+      }).join('');
+
+      attachSwipeDeleteListeners(list, 'liked');
+    }
+
+    function renderOrdersSection() {
+      const list = document.getElementById('orders-list');
+      const empty = document.getElementById('orders-empty-state');
+      const banner = document.getElementById('orders-checkout-banner');
+      const totalEl = document.getElementById('orders-saved-total');
+      const pill = document.getElementById('orders-count-pill');
+
+      pill.textContent = state.pendingOrders.length;
+
+      if (state.pendingOrders.length === 0) {
+        list.innerHTML = '';
+        banner.classList.add('hidden');
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      banner.classList.remove('hidden');
+
+      let total = 0;
+      list.innerHTML = state.pendingOrders.map(entry => {
+        const product = CATALOG_ITEMS.find(p => p.id === entry.productId);
+        if (!product) return '';
+        total += product.price;
+        return createSwipeableRowHTML({
+          uid: entry.uid,
+          product,
+          type: 'order'
+        });
+      }).join('');
+
+      totalEl.textContent = formatUZS(total);
+      attachSwipeDeleteListeners(list, 'order');
+    }
+
+    // =========================================================
+    // 9. КАТАЛОГ, ФИЛЬТРЫ И БЕСКОНЕЧНАЯ ПРОКРУТКА
+    // =========================================================
+    function getFilteredProducts() {
+      return CATALOG_ITEMS.filter(item => {
+        const withinPrice = item.price >= state.filters.minPrice && item.price <= state.filters.maxPrice;
+        const normalizedCat = normalizeCategory(item.category);
+        const matchesCat = state.filters.categories.length === 0 || state.filters.categories.includes(normalizedCat);
+        return withinPrice && matchesCat;
+      });
+    }
+
+    function resetAndLoadCatalogue() {
+      state.catalogueLoadedCount = 0;
+      document.getElementById('catalogue-grid').innerHTML = '';
+      document.getElementById('catalogue-end-msg').classList.add('hidden');
+      loadNextCatalogueBatch();
+    }
+
+    function loadNextCatalogueBatch() {
+      if (state.isLoadingMore) return;
+      const filtered = getFilteredProducts();
+      document.getElementById('catalogue-count-label').textContent = `${filtered.length} шт.`;
+
+      if (state.catalogueLoadedCount >= filtered.length) {
+        document.getElementById('catalogue-loader').classList.add('hidden');
+        document.getElementById('catalogue-end-msg').classList.remove('hidden');
+        return;
+      }
+
+      state.isLoadingMore = true;
+      const loader = document.getElementById('catalogue-loader');
+      loader.classList.remove('hidden');
+      loader.classList.add('flex');
+
+      setTimeout(() => {
+        const nextSlice = filtered.slice(
+          state.catalogueLoadedCount,
+          state.catalogueLoadedCount + state.catalogueBatchSize
+        );
+        const grid = document.getElementById('catalogue-grid');
+        grid.insertAdjacentHTML('beforeend', nextSlice.map(createProductCardHTML).join(''));
+
+        state.catalogueLoadedCount += nextSlice.length;
+        state.isLoadingMore = false;
+        loader.classList.add('hidden');
+        loader.classList.remove('flex');
+
+        if (state.catalogueLoadedCount >= filtered.length) {
+          document.getElementById('catalogue-end-msg').classList.remove('hidden');
+        }
+      }, 220);
+    }
+
+    const sentinelObserver = new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting && state.activeTab === 'catalogue') {
+        loadNextCatalogueBatch();
+      }
+    }, { rootMargin: '120px' });
+
+    sentinelObserver.observe(document.getElementById('catalogue-sentinel'));
+
+    function renderFilterCategoryButtons() {
+      const container = document.getElementById('filter-category-buttons');
+      container.innerHTML = CATEGORIES.map(cat => {
+        const selected = state.filters.categories.includes(cat);
+        return `
+          <button
+            type="button"
+            onclick="toggleFilterCategory('${cat}')"
+            class="py-3 px-4 rounded-[16px] text-sm font-bold border-2 transition-all ${
+              selected
+                ? 'bg-navy-dark text-beige-warm border-navy-dark shadow-sm'
+                : 'bg-white text-navy-dark border-navy-light/30'
+            }"
+          >
+            ${cat}
+          </button>
+        `;
+      }).join('');
+    }
+
+    window.toggleFilterCategory = function(cat) {
+      triggerHaptic('light');
+      const idx = state.filters.categories.indexOf(cat);
+      if (idx === -1) state.filters.categories.push(cat);
+      else state.filters.categories.splice(idx, 1);
+      renderFilterCategoryButtons();
+    };
+
+    window.handlePriceSliderChange = function() {
+      const minSlider = document.getElementById('price-min-slider');
+      const maxSlider = document.getElementById('price-max-slider');
+      let minVal = parseInt(minSlider.value, 10);
+      let maxVal = parseInt(maxSlider.value, 10);
+
+      if (minVal > maxVal - 50000) {
+        minVal = maxVal - 50000;
+        minSlider.value = minVal;
+      }
+
+      state.filters.minPrice = minVal;
+      state.filters.maxPrice = maxVal;
+
+      const minBound = 200000;
+      const maxBound = 2000000;
+      const leftPercent = ((minVal - minBound) / (maxBound - minBound)) * 100;
+      const rightPercent = ((maxVal - minBound) / (maxBound - minBound)) * 100;
+      const fill = document.getElementById('range-track-fill');
+      fill.style.left = leftPercent + '%';
+      fill.style.width = (rightPercent - leftPercent) + '%';
+
+      document.getElementById('filter-price-display').textContent =
+        `${minVal.toLocaleString('ru-RU').replace(/,/g, ' ')} – ${maxVal.toLocaleString('ru-RU').replace(/,/g, ' ')} UZS`;
+    };
+
+    window.openFilterModal = function() {
+      triggerHaptic('light');
+      renderFilterCategoryButtons();
+      handlePriceSliderChange();
+      document.getElementById('filter-backdrop').classList.add('active');
+      document.getElementById('filter-modal').classList.add('active');
+      document.body.style.overflow = 'hidden';
+    };
+
+    window.closeFilterModal = function() {
+      document.getElementById('filter-backdrop').classList.remove('active');
+      document.getElementById('filter-modal').classList.remove('active');
+      document.body.style.overflow = '';
+    };
+
+    window.resetFilters = function() {
+      triggerHaptic('light');
+      state.filters.minPrice = 200000;
+      state.filters.maxPrice = 2000000;
+      state.filters.categories = [];
+      document.getElementById('price-min-slider').value = 200000;
+      document.getElementById('price-max-slider').value = 2000000;
+      handlePriceSliderChange();
+      renderFilterCategoryButtons();
+    };
+
+    window.applyFilters = function() {
+      triggerHaptic('medium');
+      const badge = document.getElementById('active-filter-badge');
+      if (state.filters.categories.length === 0) {
+        badge.textContent = 'Все категории';
+      } else {
+        badge.textContent = state.filters.categories.join(', ');
+      }
+      closeFilterModal();
+      resetAndLoadCatalogue();
+    };
+
+    // =========================================================
+    // 10. РАЗДЕЛ НОВОСТЕЙ
+    // =========================================================
+    function renderNewsSection() {
+      const feed = document.getElementById('news-feed');
+      feed.innerHTML = NEWS_POSTS.map(post => `
+        <article class="bg-white border-2 border-navy-light rounded-[24px] overflow-hidden shadow-sm">
+          <div class="w-full aspect-[4/3] bg-navy-tint overflow-hidden m-0 p-0">
+            <img
+              src="${post.image}"
+              alt="Новости IWANT BOUTIQUE"
+              loading="lazy"
+              onerror="this.onerror=null;this.src=getFallbackSVG('IWANT BOUTIQUE')"
+              class="w-full h-full object-cover block"
+            />
+          </div>
+          <div class="p-4">
+            <p class="text-sm font-semibold text-navy-dark leading-relaxed">
+              ${post.text}
+            </p>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    // =========================================================
+    // 11. СИНХРОНИЗАЦИЯ С FIRESTORE
+    // =========================================================
+    const STORE_ID = new URLSearchParams(window.location.search).get('store') || 'iwant';
+    let CATALOG_ITEMS = [...PRODUCTS];
+
+    async function syncLiveStoreCatalogue() {
+      if (!db) return;
+      try {
+        const q = query(collection(db, 'products'), where('storeId', '==', STORE_ID));
+        const snap = await getDocs(q);
+        if (!snap.empty) {
+          const liveItems = snap.docs.map(d => {
+            const data = d.data();
+            return {
+              id: d.id,
+              title: data.title || 'Без названия',
+              shortDesc: data.shortDesc || data.longDesc || '',
+              longDesc: data.longDesc || data.shortDesc || '',
+              price: Number(data.price) || 0,
+              category: normalizeCategory(data.category),
+              images: Array.isArray(data.images) && data.images.length
+                ? data.images
+                : [getFallbackSVG(data.title || 'IWANT BOUTIQUE')]
+            };
+          });
+          liveItems.sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
+          CATALOG_ITEMS = liveItems;
+
+          renderHomeNewestItems();
+          if (state.activeTab === 'catalogue') resetAndLoadCatalogue();
+          if (state.activeTab === 'liked') renderLikedSection();
+          if (state.activeTab === 'orders') renderOrdersSection();
+        }
+      } catch (err) {
+        console.warn('Используется локальный каталог:', err);
+      }
+    }
+
+    // =========================================================
+    // ИНИЦИАЛИЗАЦИЯ ПРИ ЗАГРУЗКЕ
+    // =========================================================
+    renderHomeNewestItems();
+    renderNewsSection();
+    updateNavBadges();
+    syncLiveStoreCatalogue();
+  </script>
+</body>
+</html>
