@@ -11,7 +11,7 @@
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
 
-  <!-- Google Fonts: Plus Jakarta Sans & Cormorant Garamond (с поддержкой кириллицы для курсива «Одежда») -->
+  <!-- Google Fonts: Plus Jakarta Sans & Cormorant Garamond -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,300;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -52,6 +52,7 @@
       --crimson: #D9383A;
       --safe-bottom: env(safe-area-inset-bottom, 0px);
       --safe-top: env(safe-area-inset-top, 0px);
+      --ease-cozy: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     * {
@@ -69,6 +70,7 @@
       overflow-x: hidden;
       width: 100%;
       min-height: 100vh;
+      scroll-behavior: smooth;
     }
 
     /* Скрытие полос прокрутки */
@@ -76,6 +78,61 @@
       width: 0px;
       height: 0px;
       background: transparent;
+    }
+
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Плавное появление разделов */
+    @keyframes sectionEnter {
+      0% {
+        opacity: 0;
+        transform: translateY(14px) scale(0.99);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .section-view {
+      animation: sectionEnter 0.42s var(--ease-cozy) forwards;
+      will-change: opacity, transform;
+    }
+
+    /* Плавное появление карточек */
+    @keyframes cardFadeUp {
+      0% {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .card-animate {
+      animation: cardFadeUp 0.45s var(--ease-cozy) both;
+    }
+
+    /* Мягкое парение снежинки на баннере */
+    @keyframes snowflakeFloat {
+      0%, 100% {
+        transform: rotate(0deg) translateY(0px);
+      }
+      50% {
+        transform: rotate(6deg) translateY(-4px);
+      }
+    }
+
+    .snowflake-drift {
+      animation: snowflakeFloat 7s ease-in-out infinite;
     }
 
     /* Редакционный курсив для слова «Одежда» */
@@ -94,16 +151,19 @@
       line-height: 1;
     }
 
-    /* Карточка товара с четкой темно-синей обводкой */
+    /* Карточка товара с четкой темно-синей обводкой и уютным откликом */
     .product-card {
       border: 2px solid #2C446E;
       border-radius: 20px;
       background-color: #FFFFFF;
-      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease;
+      transition: transform 0.28s var(--ease-cozy), box-shadow 0.28s var(--ease-cozy), border-color 0.28s ease;
       overflow: hidden;
     }
+    .product-card:hover {
+      box-shadow: 0 10px 24px rgba(11, 25, 44, 0.09);
+    }
     .product-card:active {
-      transform: scale(0.975);
+      transform: scale(0.968);
     }
 
     /* Обрезка в 1 строку */
@@ -118,7 +178,7 @@
     .modal-backdrop {
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.28s ease;
+      transition: opacity 0.34s var(--ease-cozy);
     }
     .modal-backdrop.active {
       opacity: 1;
@@ -127,7 +187,7 @@
 
     .slide-up-sheet {
       transform: translateY(100%);
-      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.42s var(--ease-cozy);
       will-change: transform;
     }
     .slide-up-sheet.active {
@@ -139,9 +199,9 @@
       position: relative;
       overflow: hidden;
       border-radius: 20px;
-      transition: max-height 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-                  margin-bottom 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-                  opacity 0.25s ease;
+      transition: max-height 0.36s var(--ease-cozy),
+                  margin-bottom 0.36s var(--ease-cozy),
+                  opacity 0.28s ease;
       max-height: 160px;
     }
     .swipe-item-wrapper.removing {
@@ -166,7 +226,7 @@
       background: #FFFFFF;
       border: 2px solid #2C446E;
       border-radius: 20px;
-      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+      transition: transform 0.28s var(--ease-cozy), background-color 0.22s ease;
       touch-action: pan-y;
     }
     .swipe-card-surface.dragging {
@@ -197,6 +257,7 @@
       height: 6px;
       background: #0B192C;
       border-radius: 999px;
+      transition: left 0.08s ease, width 0.08s ease;
     }
     input[type="range"].dual-range {
       position: absolute;
@@ -218,6 +279,10 @@
       border: 3px solid #F7F4EF;
       box-shadow: 0 2px 8px rgba(11, 25, 44, 0.32);
       cursor: pointer;
+      transition: transform 0.18s var(--ease-cozy);
+    }
+    input[type="range"].dual-range::-webkit-slider-thumb:active {
+      transform: scale(1.15);
     }
     input[type="range"].dual-range::-moz-range-thumb {
       pointer-events: auto;
@@ -233,11 +298,11 @@
     /* Анимация лайка */
     @keyframes heartPop {
       0% { transform: scale(1); }
-      45% { transform: scale(1.32); }
+      45% { transform: scale(1.34); }
       100% { transform: scale(1); }
     }
     .heart-pop {
-      animation: heartPop 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      animation: heartPop 0.35s var(--ease-cozy);
     }
 
     /* Фоновый градиент от низа экрана к прозрачному верху за нижним навбаром */
@@ -253,30 +318,64 @@
 
     /* Парящий белый нижний навбар со скругленными углами */
     .floating-bottom-nav {
-      background-color: #FFFFFF;
+      background-color: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(14px);
       border: 1.5px solid rgba(44, 68, 110, 0.16);
-      box-shadow: 0 12px 32px rgba(11, 25, 44, 0.24);
+      box-shadow: 0 14px 34px rgba(11, 25, 44, 0.24);
     }
 
-    .nav-btn .nav-icon-box {
+    /* Единая квадратная карточка с закругленными углами для иконки + текста */
+    .nav-btn {
+      position: relative;
+      border-radius: 17px;
+      padding: 6px 2px;
       color: #0B192C;
-      opacity: 0.65;
+      background-color: transparent;
+      transition: background-color 0.32s var(--ease-cozy),
+                  color 0.32s var(--ease-cozy),
+                  transform 0.32s var(--ease-cozy),
+                  box-shadow 0.32s var(--ease-cozy);
     }
+
+    .nav-btn:active {
+      transform: scale(0.94);
+    }
+
+    .nav-btn .nav-icon-wrap {
+      opacity: 0.68;
+      transition: transform 0.32s var(--ease-cozy), opacity 0.32s ease;
+    }
+
     .nav-btn .nav-label {
-      color: #0B192C;
       opacity: 0.72;
+      font-weight: 600;
+      transition: color 0.32s var(--ease-cozy), opacity 0.32s ease;
     }
-    .nav-btn.active .nav-icon-box {
+
+    .nav-btn.active {
       background-color: #0B192C;
       color: #FFFFFF;
-      opacity: 1;
       transform: translateY(-2px);
-      box-shadow: 0 4px 12px rgba(11, 25, 44, 0.24);
+      box-shadow: 0 6px 16px rgba(11, 25, 44, 0.28);
     }
+
+    .nav-btn.active .nav-icon-wrap {
+      opacity: 1;
+      transform: scale(1.04);
+    }
+
     .nav-btn.active .nav-label {
-      color: #0B192C;
+      color: #FFFFFF;
       opacity: 1;
       font-weight: 700;
+    }
+
+    /* Уютные кнопки */
+    .cozy-btn {
+      transition: transform 0.25s var(--ease-cozy), box-shadow 0.25s var(--ease-cozy), background-color 0.25s ease;
+    }
+    .cozy-btn:active {
+      transform: scale(0.975);
     }
   </style>
 </head>
@@ -285,7 +384,7 @@
   <!-- =========================================================
        ВЕРХНИЙ ФИКСИРОВАННЫЙ НАВБАР (Только текст IWANT BOUTIQUE)
   ========================================================== -->
-  <header class="fixed top-0 left-0 right-0 z-40 h-14 bg-beige-canvas/95 backdrop-blur-md border-b border-navy-light/15 flex items-center justify-center px-4" style="padding-top: var(--safe-top);">
+  <header class="fixed top-0 left-0 right-0 z-40 h-14 bg-beige-canvas/95 backdrop-blur-md border-b border-navy-light/15 flex items-center justify-center px-4 transition-all duration-300" style="padding-top: var(--safe-top);">
     <button onclick="navigateTo('home')" class="flex items-center justify-center focus:outline-none group" aria-label="IWANT BOUTIQUE На главную">
       <span class="text-[17px] sm:text-lg font-extrabold tracking-[0.2em] text-navy-dark uppercase transition-opacity duration-200 group-active:opacity-70">
         IWANT BOUTIQUE
@@ -299,30 +398,66 @@
   <main id="app-main" class="pt-16 pb-28 px-4 max-w-lg mx-auto min-h-screen">
 
     <!-- ==================== 1. ГЛАВНАЯ ==================== -->
-    <section id="section-home" class="space-y-6">
+    <section id="section-home" class="section-view space-y-6">
       <!-- Главный баннер -->
-      <div class="relative bg-navy-dark text-beige-warm rounded-[28px] overflow-hidden shadow-lg shadow-navy-dark/15 flex flex-col justify-between min-h-[268px]">
-        <!-- Декоративное свечение -->
-        <div class="pointer-events-none absolute -top-16 -left-16 w-48 h-48 rounded-full bg-navy-light/30 blur-2xl"></div>
+      <div class="relative bg-navy-dark text-beige-warm rounded-[28px] overflow-hidden shadow-lg shadow-navy-dark/15 flex flex-col justify-between min-h-[276px]">
+        <!-- Более светлая зона фона слева (под текстом), без отдельной карточки -->
+        <div
+          class="pointer-events-none absolute inset-0 z-0"
+          style="background: linear-gradient(105deg, rgba(54, 86, 140, 0.55) 0%, rgba(36, 62, 110, 0.28) 38%, rgba(11, 25, 44, 0) 62%);"
+        ></div>
+        <div
+          class="pointer-events-none absolute top-2 left-0 w-72 h-56 rounded-full blur-3xl z-0"
+          style="background: radial-gradient(circle, rgba(78, 112, 168, 0.48) 0%, rgba(44, 68, 110, 0.18) 55%, rgba(11, 25, 44, 0) 100%);"
+        ></div>
+
+        <!-- Большая снежинка в нижней правой части (ближе к центру карточки, ~75% видно и 25% уходит за край) -->
+        <div class="pointer-events-none absolute -bottom-7 right-[14%] z-[1] text-beige-warm/[0.13] snowflake-drift">
+          <svg class="w-40 h-40" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+            <!-- Основные 6 осей снежинки -->
+            <line x1="60" y1="8" x2="60" y2="112" />
+            <line x1="15" y1="34" x2="105" y2="86" />
+            <line x1="105" y1="34" x2="15" y2="86" />
+            <!-- Внутренний шестиугольник -->
+            <polygon points="60,42 75.5,51 75.5,69 60,78 44.5,69 44.5,51" stroke-width="2.4" />
+            <!-- Ветки на каждой оси -->
+            <polyline points="48,20 60,31 72,20" />
+            <polyline points="51,30 60,38 69,30" stroke-width="2.3" />
+            <polyline points="48,100 60,89 72,100" />
+            <polyline points="51,90 60,82 69,90" stroke-width="2.3" />
+
+            <polyline points="20,49 35,45.5 31,30" />
+            <polyline points="29,53 41,49.5 38,37" stroke-width="2.3" />
+            <polyline points="100,71 85,74.5 89,90" />
+            <polyline points="91,67 79,70.5 82,83" stroke-width="2.3" />
+
+            <polyline points="89,30 85,45.5 100,49" />
+            <polyline points="82,37 79,49.5 91,53" stroke-width="2.3" />
+            <polyline points="31,90 35,74.5 20,71" />
+            <polyline points="38,83 41,70.5 29,67" stroke-width="2.3" />
+            <!-- Центральная точка -->
+            <circle cx="60" cy="60" r="3.5" fill="currentColor" />
+          </svg>
+        </div>
 
         <!-- Верхний блок: 75% текст слева + 25% вертикальная надпись FREEZING справа -->
-        <div class="relative flex flex-row items-stretch justify-between flex-1 px-6 pt-7 pb-5">
-          <!-- Левые 75% -->
-          <div class="w-[75%] flex flex-col justify-center pr-2 z-10">
-            <span class="inline-block text-[11px] uppercase tracking-[0.2em] text-beige-muted/80 font-semibold mb-2">
+        <div class="relative flex flex-row items-stretch justify-between flex-1 px-6 pt-7 pb-5 z-10">
+          <!-- Левые 75% — текст напрямую на более светлом фоне баннера -->
+          <div class="w-[76%] flex flex-col justify-center pr-2">
+            <span class="inline-block text-[10.5px] uppercase tracking-[0.2em] text-beige-muted/90 font-semibold mb-1.5">
               Капсула 2026
             </span>
-            <h1 class="text-[34px] sm:text-[40px] leading-[1.05] text-beige-warm tracking-tight">
+            <h1 class="text-[33px] sm:text-[39px] leading-[1.04] text-beige-warm tracking-tight">
               <span class="font-extrabold block">Зимняя</span>
-              <span class="font-wear text-[42px] sm:text-[48px] block -mt-1 text-beige-warm/95">Одежда</span>
+              <span class="font-wear text-[41px] sm:text-[47px] block -mt-1 text-white">Одежда</span>
             </h1>
-            <p class="mt-3 text-sm sm:text-[15px] text-beige-warm/80 font-normal leading-snug">
+            <p class="mt-2.5 text-[13px] sm:text-[14px] text-beige-warm/85 font-normal leading-snug">
               Смотрите нашу новую коллекцию
             </p>
           </div>
 
-          <!-- Правые 25%: вертикальный текст FREEZING -->
-          <div class="w-[25%] flex items-center justify-end border-l border-beige-warm/15 pl-2 select-none">
+          <!-- Правые 24%: вертикальный текст FREEZING -->
+          <div class="w-[24%] flex items-center justify-end border-l border-beige-warm/15 pl-2 select-none">
             <span class="vertical-freezing text-[23px] sm:text-[26px] font-black uppercase text-beige-warm/95 tracking-[0.16em]">
               FREEZING
             </span>
@@ -330,13 +465,12 @@
         </div>
 
         <!-- Нижняя кнопка во всю ширину -->
-        <div class="px-3 pb-3">
+        <div class="relative z-10 px-3 pb-3">
           <button
             onclick="navigateTo('catalogue')"
-            class="w-full py-3.5 px-5 bg-beige-warm text-navy-dark font-bold text-sm tracking-wide rounded-b-[20px] rounded-t-[14px] flex items-center justify-center gap-2 active:scale-[0.99] transition-transform shadow-sm"
+            class="cozy-btn w-full py-3.5 px-5 bg-beige-warm text-navy-dark font-bold text-sm tracking-wide rounded-b-[20px] rounded-t-[14px] flex items-center justify-center gap-2 shadow-sm"
           >
             <span>Смотреть каталог</span>
-            
           </button>
         </div>
       </div>
@@ -357,7 +491,7 @@
         <div class="mt-6">
           <button
             onclick="navigateTo('catalogue')"
-            class="w-full py-4 px-6 bg-navy-dark text-beige-warm font-bold text-sm rounded-[20px] flex items-center justify-center gap-2 shadow-md shadow-navy-dark/15 active:scale-[0.985] transition-transform"
+            class="cozy-btn w-full py-4 px-6 bg-navy-dark text-beige-warm font-bold text-sm rounded-[20px] flex items-center justify-center gap-2 shadow-md shadow-navy-dark/15"
           >
             <span>Смотреть каталог</span>
           </button>
@@ -366,7 +500,7 @@
     </section>
 
     <!-- ==================== 2. КАТАЛОГ ==================== -->
-    <section id="section-catalogue" class="hidden space-y-4">
+    <section id="section-catalogue" class="section-view hidden space-y-4">
       <div class="pt-1">
         <div class="flex items-center justify-between">
           <h1 class="text-2xl font-extrabold tracking-tight text-navy-dark">Каталог</h1>
@@ -377,7 +511,7 @@
         <!-- Кнопка фильтров -->
         <button
           onclick="openFilterModal()"
-          class="w-full py-3 px-4 bg-white border-2 border-navy-light rounded-[18px] flex items-center justify-between text-navy-dark font-bold text-sm active:scale-[0.99] transition-transform"
+          class="cozy-btn w-full py-3 px-4 bg-white border-2 border-navy-light rounded-[18px] flex items-center justify-between text-navy-dark font-bold text-sm"
         >
           <span class="flex items-center gap-2.5">
             <svg class="w-4 h-4 text-navy-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -411,7 +545,7 @@
     </section>
 
     <!-- ==================== 3. ИЗБРАННОЕ ==================== -->
-    <section id="section-liked" class="hidden min-h-[72vh] flex flex-col">
+    <section id="section-liked" class="section-view hidden min-h-[72vh] flex flex-col">
       <div class="pt-1 mb-4 flex items-center justify-between">
         <div>
           <h1 class="text-2xl font-extrabold tracking-tight text-navy-dark">Избранное</h1>
@@ -432,7 +566,7 @@
         <p class="text-lg font-extrabold text-navy-dark mb-4">В избранном пока пусто</p>
         <button
           onclick="navigateTo('catalogue')"
-          class="px-7 py-3.5 bg-navy-dark text-beige-warm font-bold text-sm rounded-[18px] shadow-md shadow-navy-dark/15 active:scale-95 transition-transform"
+          class="cozy-btn px-7 py-3.5 bg-navy-dark text-beige-warm font-bold text-sm rounded-[18px] shadow-md shadow-navy-dark/15"
         >
           Перейти в каталог
         </button>
@@ -440,7 +574,7 @@
     </section>
 
     <!-- ==================== 4. ЗАКАЗЫ ==================== -->
-    <section id="section-orders" class="hidden min-h-[72vh] flex flex-col">
+    <section id="section-orders" class="section-view hidden min-h-[72vh] flex flex-col">
       <div class="pt-1 mb-4 flex items-center justify-between">
         <div>
           <h1 class="text-2xl font-extrabold tracking-tight text-navy-dark">Заказы</h1>
@@ -459,7 +593,7 @@
         </div>
         <button
           onclick="openBuyingModalFromOrders()"
-          class="px-5 py-3 bg-beige-warm text-navy-dark font-extrabold text-xs uppercase tracking-wider rounded-[14px] active:scale-95 transition-transform"
+          class="cozy-btn px-5 py-3 bg-beige-warm text-navy-dark font-extrabold text-xs uppercase tracking-wider rounded-[14px]"
         >
           Оформить заказ
         </button>
@@ -475,10 +609,9 @@
           </svg>
         </div>
         <p class="text-lg font-extrabold text-navy-dark mb-1.5">Нет активных заказов</p>
-        <p class="text-xs text-navy-light mb-5 max-w-[250px]">Товары, для которых вы нажали «Купить сейчас», сохраняются здесь до подтверждения заказа.</p>
         <button
           onclick="navigateTo('catalogue')"
-          class="px-7 py-3.5 bg-navy-dark text-beige-warm font-bold text-sm rounded-[18px] shadow-md shadow-navy-dark/15 active:scale-95 transition-transform"
+          class="cozy-btn px-7 py-3.5 bg-navy-dark text-beige-warm font-bold text-sm rounded-[18px] shadow-md shadow-navy-dark/15"
         >
           Смотреть коллекцию
         </button>
@@ -486,7 +619,7 @@
     </section>
 
     <!-- ==================== 5. НОВОСТИ ==================== -->
-    <section id="section-news" class="hidden space-y-5 pt-1">
+    <section id="section-news" class="section-view hidden space-y-5 pt-1">
       <div>
         <h1 class="text-2xl font-extrabold tracking-tight text-navy-dark">Новости</h1>
       </div>
@@ -499,81 +632,81 @@
   </main>
 
   <!-- =========================================================
-       ФОНОЫЙ ТЕМНО-СИНИЙ ГРАДИЕНТ ОТ НИЗА ЭКРАНА ЗА НАВБАРОМ
+       ФОНОВЫЙ ТЕМНО-СИНИЙ ГРАДИЕНТ ОТ НИЗА ЭКРАНА ЗА НАВБАРОМ
   ========================================================== -->
   <div
     class="fixed bottom-0 left-0 right-0 z-30 h-32 pointer-events-none bottom-screen-gradient"
   ></div>
 
   <!-- =========================================================
-       ПАРЯЩИЙ БЕЛЫЙ НИЖНИЙ НАВБАР (Не касается краев экрана,
-       скругленные углы, темно-синие иконки и текст)
+       ПАРЯЩИЙ БЕЛЫЙ НИЖНИЙ НАВБАР
+       (Активная вкладка — единый скругленный квадрат с иконкой и текстом внутри)
   ========================================================== -->
   <nav
-    class="fixed left-3.5 right-3.5 z-40 max-w-lg mx-auto rounded-[26px] floating-bottom-nav px-2.5 py-2"
+    class="fixed left-3.5 right-3.5 z-40 max-w-lg mx-auto rounded-[26px] floating-bottom-nav px-2 py-2"
     style="bottom: calc(12px + var(--safe-bottom));"
   >
-    <div class="grid grid-cols-5 gap-1">
+    <div class="grid grid-cols-5 gap-1.5">
       <!-- Главная -->
-      <button onclick="navigateTo('home')" data-tab="home" class="nav-btn active flex flex-col items-center justify-center py-1 focus:outline-none">
-        <div class="nav-icon-box w-11 h-7 rounded-full flex items-center justify-center transition-all duration-200">
-          <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <button onclick="navigateTo('home')" data-tab="home" class="nav-btn active flex flex-col items-center justify-center focus:outline-none">
+        <div class="nav-icon-wrap flex items-center justify-center">
+          <svg class="w-[20px] h-[20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 10.5L12 3l9 7.5"/>
             <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/>
             <path d="M9.5 21V14h5v7"/>
           </svg>
         </div>
-        <span class="nav-label text-[10px] mt-0.5 font-medium">Главная</span>
+        <span class="nav-label text-[10px] mt-1 leading-none">Главная</span>
       </button>
 
       <!-- Каталог -->
-      <button onclick="navigateTo('catalogue')" data-tab="catalogue" class="nav-btn flex flex-col items-center justify-center py-1 focus:outline-none">
-        <div class="nav-icon-box w-11 h-7 rounded-full flex items-center justify-center transition-all duration-200">
-          <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <button onclick="navigateTo('catalogue')" data-tab="catalogue" class="nav-btn flex flex-col items-center justify-center focus:outline-none">
+        <div class="nav-icon-wrap flex items-center justify-center">
+          <svg class="w-[20px] h-[20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="3" width="7.5" height="7.5" rx="2"/>
             <rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/>
             <rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/>
             <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/>
           </svg>
         </div>
-        <span class="nav-label text-[10px] mt-0.5 font-medium">Каталог</span>
+        <span class="nav-label text-[10px] mt-1 leading-none">Каталог</span>
       </button>
 
       <!-- Избранное -->
-      <button onclick="navigateTo('liked')" data-tab="liked" class="nav-btn relative flex flex-col items-center justify-center py-1 focus:outline-none">
-        <div class="nav-icon-box w-11 h-7 rounded-full flex items-center justify-center transition-all duration-200">
-          <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <button onclick="navigateTo('liked')" data-tab="liked" class="nav-btn relative flex flex-col items-center justify-center focus:outline-none">
+        <div class="nav-icon-wrap flex items-center justify-center">
+          <svg class="w-[20px] h-[20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
             <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
           </svg>
         </div>
-        <span id="nav-liked-dot" class="hidden absolute top-1 right-4 w-2 h-2 rounded-full bg-crimson ring-2 ring-white"></span>
-        <span class="nav-label text-[10px] mt-0.5 font-medium">Избранное</span>
+        <span id="nav-liked-dot" class="hidden absolute top-1.5 right-3.5 w-2 h-2 rounded-full bg-crimson ring-2 ring-white"></span>
+        <span class="nav-label text-[10px] mt-1 leading-none">Лайки</span>
       </button>
 
       <!-- Заказы -->
-      <button onclick="navigateTo('orders')" data-tab="orders" class="nav-btn relative flex flex-col items-center justify-center py-1 focus:outline-none">
-        <div class="nav-icon-box w-11 h-7 rounded-full flex items-center justify-center transition-all duration-200">
-          <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <button onclick="navigateTo('orders')" data-tab="orders" class="nav-btn relative flex flex-col items-center justify-center focus:outline-none">
+        <div class="nav-icon-wrap flex items-center justify-center">
+          <svg class="w-[20px] h-[20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
             <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
             <line x1="3" y1="6" x2="21" y2="6"/>
             <path d="M16 10a4 4 0 0 1-8 0"/>
           </svg>
         </div>
-        <span id="nav-orders-badge" class="hidden absolute top-0.5 right-3 min-w-[16px] h-4 px-1 rounded-full bg-crimson text-white text-[9px] font-extrabold flex items-center justify-center ring-1 ring-white">0</span>
-        <span class="nav-label text-[10px] mt-0.5 font-medium">Заказы</span>
+        <span id="nav-orders-badge" class="hidden absolute top-1 right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-crimson text-white text-[9px] font-extrabold flex items-center justify-center ring-1 ring-white">0</span>
+        <span class="nav-label text-[10px] mt-1 leading-none">Заказы</span>
       </button>
 
       <!-- Новости -->
-      <button onclick="navigateTo('news')" data-tab="news" class="nav-btn flex flex-col items-center justify-center py-1 focus:outline-none">
-        <div class="nav-icon-box w-11 h-7 rounded-full flex items-center justify-center transition-all duration-200">
-          <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <button onclick="navigateTo('news')" data-tab="news" class="nav-btn flex flex-col items-center justify-center focus:outline-none">
+        <div class="nav-icon-wrap flex items-center justify-center">
+          <svg class="w-[20px] h-[20px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="4" width="18" height="16" rx="3"/>
             <line x1="7" y1="9" x2="17" y2="9"/>
             <line x1="7" y1="13" x2="17" y2="13"/>
             <line x1="7" y1="17" x2="12" y2="17"/>
           </svg>
         </div>
-        <span class="nav-label text-[10px] mt-0.5 font-medium">Новости</span>
+        <span class="nav-label text-[10px] mt-1 leading-none">Новости</span>
       </button>
     </div>
   </nav>
@@ -582,14 +715,14 @@
        МОДАЛЬНОЕ ОКНО 1: КАРТОЧКА ТОВАРА НА ВЕСЬ ЭКРАН
   ========================================================== -->
   <div id="item-detail-modal" class="fixed inset-0 z-50 bg-beige-canvas slide-up-sheet flex flex-col">
-    <div id="item-modal-scroll" class="flex-1 overflow-y-auto pb-28">
+    <div id="item-modal-scroll" class="flex-1 overflow-y-auto pb-32">
       <!-- Карусель фотографий -->
       <div class="relative w-full aspect-square bg-navy-tint overflow-hidden select-none">
         <div class="absolute top-3 left-3 right-3 z-20 flex items-center justify-between">
           <!-- Кнопка закрытия -->
           <button
             onclick="closeItemModal()"
-            class="w-10 h-10 rounded-full bg-white/90 backdrop-blur-md text-navy-dark shadow-md flex items-center justify-center active:scale-90 transition-transform"
+            class="cozy-btn w-10 h-10 rounded-full bg-white/90 backdrop-blur-md text-navy-dark shadow-md flex items-center justify-center"
             aria-label="Закрыть карточку товара"
           >
             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
@@ -601,7 +734,7 @@
           <button
             id="modal-like-btn"
             onclick="toggleLikeCurrentItem()"
-            class="w-11 h-11 rounded-full bg-white/90 backdrop-blur-md text-navy-dark shadow-md flex items-center justify-center active:scale-90 transition-transform"
+            class="cozy-btn w-11 h-11 rounded-full bg-white/90 backdrop-blur-md text-navy-dark shadow-md flex items-center justify-center"
             aria-label="Добавить в избранное"
           >
             <svg id="modal-like-icon" class="w-5 h-5 transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
@@ -617,26 +750,72 @@
       <!-- Индикаторы слайдов -->
       <div id="carousel-dots" class="flex items-center justify-center gap-2 py-3.5 bg-beige-canvas"></div>
 
-      <!-- Цена, название и подробное описание -->
-      <div class="px-5 pt-1 space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <p id="modal-item-price" class="text-2xl font-extrabold text-navy-dark tracking-tight">0 UZS</p>
-          <span id="modal-item-category" class="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-navy-tint text-navy-light">
-            Категория
-          </span>
+      <!-- Цена, название, подробное описание, размерная таблица и доп. инфо -->
+      <div class="px-5 pt-1 space-y-5">
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <p id="modal-item-price" class="text-2xl font-extrabold text-navy-dark tracking-tight">0 UZS</p>
+            <span id="modal-item-category" class="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-navy-tint text-navy-light">
+              Категория
+            </span>
+          </div>
+
+          <h2 id="modal-item-title" class="text-xl font-bold text-navy-dark leading-snug">
+            Название товара
+          </h2>
         </div>
 
-        <h2 id="modal-item-title" class="text-xl font-bold text-navy-dark leading-snug">
-          Название товара
-        </h2>
+        <div class="h-[1px] w-full bg-navy-light/15"></div>
 
-        <div class="h-[1px] w-full bg-navy-light/15 my-2"></div>
-
+        <!-- Описание -->
         <div>
           <h3 class="text-xs font-bold uppercase tracking-wider text-navy-light mb-1.5">Детали и состав</h3>
           <p id="modal-item-desc" class="text-sm text-navy-dark/85 leading-relaxed whitespace-pre-line">
             Подробное описание товара.
           </p>
+        </div>
+
+        <!-- Размерная таблица (Таблица размеров) -->
+        <div class="bg-white border-2 border-navy-light/25 rounded-[20px] p-4 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-navy-dark flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-navy-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21.3 8.7L8.7 21.3c-1 1-2.5 1-3.4 0l-2.6-2.6c-1-1-1-2.5 0-3.4L15.3 2.7c1-1 2.5-1 3.4 0l2.6 2.6c1 1 1 2.5 0 3.4Z"/>
+                <path d="m7.5 10.5 2 2"/>
+                <path d="m10.5 7.5 2 2"/>
+                <path d="m13.5 4.5 2 2"/>
+                <path d="m4.5 13.5 2 2"/>
+              </svg>
+              <span>Размерная таблица</span>
+            </h3>
+            <span class="text-[11px] font-semibold text-navy-light">в сантиметрах</span>
+          </div>
+          <div id="modal-size-table-wrap" class="overflow-x-auto">
+            <!-- Заполняется динамически под категорию товара -->
+          </div>
+        </div>
+
+        <!-- Дополнительная информация (Характеристики, уход, доставка) -->
+        <div class="bg-white border-2 border-navy-light/25 rounded-[20px] p-4 space-y-3 shadow-sm">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-navy-dark">Дополнительная информация</h3>
+          <div id="modal-extra-info" class="divide-y divide-navy-light/10 text-xs">
+            <!-- Заполняется динамически -->
+          </div>
+        </div>
+
+        <!-- Похожие товары (10 моделей в 1 горизонтальный ряд) -->
+        <div class="pt-1">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-base font-extrabold text-navy-dark tracking-tight">Похожие товары</h3>
+            <span class="text-[11px] font-semibold text-navy-light">Листайте →</span>
+          </div>
+          <div
+            id="modal-similar-row"
+            class="flex flex-row gap-3 overflow-x-auto no-scrollbar pb-2 -mx-5 pl-5 pr-5 snap-x snap-mandatory"
+            style="scroll-padding-left: 1.25rem;"
+          >
+            <!-- 10 похожих товаров в один ряд -->
+          </div>
         </div>
       </div>
     </div>
@@ -646,12 +825,9 @@
       <div class="max-w-lg mx-auto">
         <button
           onclick="handleBuyNow()"
-          class="w-full py-4 bg-navy-dark text-beige-warm font-extrabold text-base rounded-[20px] shadow-lg shadow-navy-dark/20 active:scale-[0.985] transition-transform flex items-center justify-center gap-2"
+          class="cozy-btn w-full py-4 bg-navy-dark text-beige-warm font-extrabold text-base rounded-[20px] shadow-lg shadow-navy-dark/20 flex items-center justify-center gap-2"
         >
           <span>Купить сейчас</span>
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M5 12h14M12 5l7 7-7 7"/>
-          </svg>
         </button>
       </div>
     </div>
@@ -666,7 +842,7 @@
         <h2 class="text-xl font-extrabold text-navy-dark tracking-tight">Оформление заказа</h2>
         <button
           onclick="closeBuyingModal()"
-          class="w-9 h-9 rounded-full bg-navy-tint text-navy-dark flex items-center justify-center active:scale-90 transition-transform"
+          class="cozy-btn w-9 h-9 rounded-full bg-navy-tint text-navy-dark flex items-center justify-center"
           aria-label="Закрыть оформление заказа"
         >
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
@@ -680,10 +856,6 @@
 
     <div id="buying-items-scroll" class="flex-1 overflow-y-auto px-4 pt-2 pb-36">
       <div class="max-w-lg mx-auto">
-        <p class="text-[11px] font-semibold text-navy-light mb-3 flex items-center justify-between">
-          <span>Выбранные товары сохранены в разделе «Заказы»</span>
-          <span>← Смахните влево для удаления</span>
-        </p>
 
         <div id="buying-items-list" class="space-y-3"></div>
 
@@ -691,7 +863,7 @@
           <p class="text-base font-bold text-navy-dark mb-2">В этом заказе нет товаров</p>
           <button
             onclick="closeBuyingModal(); navigateTo('catalogue');"
-            class="px-5 py-2.5 bg-navy-dark text-beige-warm text-xs font-bold rounded-[14px]"
+            class="cozy-btn px-5 py-2.5 bg-navy-dark text-beige-warm text-xs font-bold rounded-[14px]"
           >
             Перейти в каталог
           </button>
@@ -709,7 +881,7 @@
         <button
           id="order-now-btn"
           onclick="submitOrderNow()"
-          class="w-full py-4 bg-navy-dark text-beige-warm font-extrabold text-base rounded-[20px] shadow-lg shadow-navy-dark/20 active:scale-[0.985] transition-transform disabled:opacity-40"
+          class="cozy-btn w-full py-4 bg-navy-dark text-beige-warm font-extrabold text-base rounded-[20px] shadow-lg shadow-navy-dark/20 disabled:opacity-40"
         >
           Заказать сейчас
         </button>
@@ -769,7 +941,7 @@
     <div class="px-6 py-4 bg-white border-t border-navy-light/15" style="padding-bottom: calc(16px + var(--safe-bottom));">
       <button
         onclick="applyFilters()"
-        class="w-full py-3.5 bg-navy-dark text-beige-warm font-extrabold text-sm rounded-[18px] shadow-md active:scale-[0.985] transition-transform"
+        class="cozy-btn w-full py-3.5 bg-navy-dark text-beige-warm font-extrabold text-sm rounded-[18px] shadow-md"
       >
         Показать товары
       </button>
@@ -1301,16 +1473,27 @@
     }
 
     // =========================================================
-    // 3. НАВИГАЦИЯ ПО РАЗДЕЛАМ
+    // 3. НАВИГАЦИЯ ПО РАЗДЕЛАМ С ПЛАВНЫМ ПЕРЕХОДОМ
     // =========================================================
     window.navigateTo = function(tabName) {
+      if (state.activeTab === tabName) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
       state.activeTab = tabName;
       triggerHaptic('light');
 
       ['home', 'catalogue', 'liked', 'orders', 'news'].forEach(sec => {
         const el = document.getElementById(`section-${sec}`);
-        if (sec === tabName) el.classList.remove('hidden');
-        else el.classList.add('hidden');
+        if (sec === tabName) {
+          el.classList.remove('hidden');
+          // Перезапуск плавной анимации появления раздела
+          el.classList.remove('section-view');
+          void el.offsetWidth;
+          el.classList.add('section-view');
+        } else {
+          el.classList.add('hidden');
+        }
       });
 
       document.querySelectorAll('.nav-btn').forEach(btn => {
@@ -1332,11 +1515,13 @@
     // =========================================================
     // 4. ГЕНЕРАТОР КАРТОЧЕК ТОВАРОВ
     // =========================================================
-    function createProductCardHTML(product) {
+    function createProductCardHTML(product, index = 0) {
+      const delay = Math.min((index % 10) * 35, 280);
       return `
         <article
           onclick="openItemModal('${product.id}')"
-          class="product-card cursor-pointer flex flex-col"
+          style="animation-delay: ${delay}ms;"
+          class="product-card card-animate cursor-pointer flex flex-col"
         >
           <div class="w-full aspect-square bg-navy-tint overflow-hidden relative">
             <img
@@ -1344,7 +1529,7 @@
               alt="${product.title}"
               loading="lazy"
               onerror="this.onerror=null;this.src=getFallbackSVG('${product.title.replace(/'/g, '')}')"
-              class="w-full h-full object-cover"
+              class="w-full h-full object-cover transition-transform duration-500 ease-out hover:scale-105"
             />
           </div>
           <div class="p-3 flex flex-col gap-0.5">
@@ -1365,12 +1550,183 @@
     function renderHomeNewestItems() {
       const grid = document.getElementById('home-newest-grid');
       const newestTwenty = CATALOG_ITEMS.slice(0, 20);
-      grid.innerHTML = newestTwenty.map(createProductCardHTML).join('');
+      grid.innerHTML = newestTwenty.map((p, idx) => createProductCardHTML(p, idx)).join('');
     }
 
     // =========================================================
-    // 5. МОДАЛЬНОЕ ОКНО КАРТОЧКИ ТОВАРА
+    // 5. МОДАЛЬНОЕ ОКНО КАРТОЧКИ ТОВАРА + РАЗМЕРНАЯ ТАБЛИЦА + ПОХОЖИЕ
     // =========================================================
+    function buildSizeTableHTML(category) {
+      const normCat = normalizeCategory(category);
+
+      if (normCat === 'Джинсы') {
+        return `
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-navy-light/20 text-navy-light font-bold">
+                <th class="py-2 pr-2">Размер</th>
+                <th class="py-2 px-2">Талия</th>
+                <th class="py-2 px-2">Бедра</th>
+                <th class="py-2 pl-2 text-right">Длина</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-navy-light/10 font-semibold text-navy-dark">
+              <tr><td class="py-2 pr-2 font-extrabold">30 (S)</td><td class="py-2 px-2">78–80</td><td class="py-2 px-2">98</td><td class="py-2 pl-2 text-right">104</td></tr>
+              <tr><td class="py-2 pr-2 font-extrabold">32 (M)</td><td class="py-2 px-2">82–84</td><td class="py-2 px-2">102</td><td class="py-2 pl-2 text-right">106</td></tr>
+              <tr><td class="py-2 pr-2 font-extrabold">34 (L)</td><td class="py-2 px-2">86–88</td><td class="py-2 px-2">106</td><td class="py-2 pl-2 text-right">108</td></tr>
+              <tr><td class="py-2 pr-2 font-extrabold">36 (XL)</td><td class="py-2 px-2">90–93</td><td class="py-2 px-2">110</td><td class="py-2 pl-2 text-right">109</td></tr>
+            </tbody>
+          </table>
+        `;
+      }
+
+      if (normCat === 'Ремни') {
+        return `
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-navy-light/20 text-navy-light font-bold">
+                <th class="py-2 pr-2">Размер</th>
+                <th class="py-2 px-2">Обхват талии</th>
+                <th class="py-2 pl-2 text-right">Длина полотна</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-navy-light/10 font-semibold text-navy-dark">
+              <tr><td class="py-2 pr-2 font-extrabold">85</td><td class="py-2 px-2">78–86</td><td class="py-2 pl-2 text-right">100</td></tr>
+              <tr><td class="py-2 pr-2 font-extrabold">90</td><td class="py-2 px-2">84–92</td><td class="py-2 pl-2 text-right">105</td></tr>
+              <tr><td class="py-2 pr-2 font-extrabold">95</td><td class="py-2 px-2">90–98</td><td class="py-2 pl-2 text-right">110</td></tr>
+              <tr><td class="py-2 pr-2 font-extrabold">100</td><td class="py-2 px-2">96–104</td><td class="py-2 pl-2 text-right">115</td></tr>
+            </tbody>
+          </table>
+        `;
+      }
+
+      if (normCat === 'Головные уборы') {
+        return `
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-navy-light/20 text-navy-light font-bold">
+                <th class="py-2 pr-2">Размер</th>
+                <th class="py-2 px-2">Обхват головы</th>
+                <th class="py-2 pl-2 text-right">Посадка</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-navy-light/10 font-semibold text-navy-dark">
+              <tr><td class="py-2 pr-2 font-extrabold">ONE SIZE</td><td class="py-2 px-2">55–61</td><td class="py-2 pl-2 text-right">Адаптивная</td></tr>
+            </tbody>
+          </table>
+        `;
+      }
+
+      if (normCat === 'Сумки') {
+        return `
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-navy-light/20 text-navy-light font-bold">
+                <th class="py-2 pr-2">Параметр</th>
+                <th class="py-2 pl-2 text-right">Значение</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-navy-light/10 font-semibold text-navy-dark">
+              <tr><td class="py-2 pr-2">Ширина × Высота × Глубина</td><td class="py-2 pl-2 text-right font-extrabold">36 × 28 × 12</td></tr>
+              <tr><td class="py-2 pr-2">Регулировка ремня</td><td class="py-2 pl-2 text-right font-extrabold">75–135</td></tr>
+            </tbody>
+          </table>
+        `;
+      }
+
+      // Одежда по умолчанию (Рубашки, Другое / Верхняя одежда / Трикотаж)
+      return `
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-navy-light/20 text-navy-light font-bold">
+              <th class="py-2 pr-2">Размер</th>
+              <th class="py-2 px-2">Грудь</th>
+              <th class="py-2 px-2">Плечи</th>
+              <th class="py-2 pl-2 text-right">Длина</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-navy-light/10 font-semibold text-navy-dark">
+            <tr><td class="py-2 pr-2 font-extrabold">S</td><td class="py-2 px-2">106</td><td class="py-2 px-2">46</td><td class="py-2 pl-2 text-right">69</td></tr>
+            <tr><td class="py-2 pr-2 font-extrabold">M</td><td class="py-2 px-2">112</td><td class="py-2 px-2">48</td><td class="py-2 pl-2 text-right">71</td></tr>
+            <tr><td class="py-2 pr-2 font-extrabold">L</td><td class="py-2 px-2">118</td><td class="py-2 px-2">50</td><td class="py-2 pl-2 text-right">73</td></tr>
+            <tr><td class="py-2 pr-2 font-extrabold">XL</td><td class="py-2 px-2">124</td><td class="py-2 px-2">52</td><td class="py-2 pl-2 text-right">75</td></tr>
+          </tbody>
+        </table>
+      `;
+    }
+
+    function buildExtraInfoHTML(product) {
+      const normCat = normalizeCategory(product.category);
+      const seasonLabel = normCat === 'Ремни' || normCat === 'Сумки' ? 'Всесезонная коллекция' : 'Зима / Демисезон 2026';
+      const careLabel = normCat === 'Ремни' || normCat === 'Сумки'
+        ? 'Деликатная чистка мягкой сухой тканью'
+        : 'Деликатная стирка при 30°C или химчистка';
+
+      return `
+        <div class="py-2 flex items-center justify-between gap-3">
+          <span class="text-navy-light font-medium">Артикул</span>
+          <span class="font-bold text-navy-dark uppercase">${product.id}</span>
+        </div>
+        <div class="py-2 flex items-center justify-between gap-3">
+          <span class="text-navy-light font-medium">Сезон</span>
+          <span class="font-bold text-navy-dark">${seasonLabel}</span>
+        </div>
+        <div class="py-2 flex items-center justify-between gap-3">
+          <span class="text-navy-light font-medium">Уход</span>
+          <span class="font-bold text-navy-dark text-right">${careLabel}</span>
+        </div>
+        <div class="pt-2 flex items-center justify-between gap-3">
+          <span class="text-navy-light font-medium">Доставка по Ташкенту</span>
+          <span class="font-bold text-navy-dark">В день заказа с примеркой</span>
+        </div>
+      `;
+    }
+
+    function getSimilarProducts(currentProduct) {
+      const normCat = normalizeCategory(currentProduct.category);
+      const sameCategory = CATALOG_ITEMS.filter(
+        p => p.id !== currentProduct.id && normalizeCategory(p.category) === normCat
+      );
+      const otherProducts = CATALOG_ITEMS.filter(
+        p => p.id !== currentProduct.id && normalizeCategory(p.category) !== normCat
+      );
+      return [...sameCategory, ...otherProducts].slice(0, 10);
+    }
+
+    function renderSimilarItemsRow(currentProduct) {
+      const container = document.getElementById('modal-similar-row');
+      const similarTen = getSimilarProducts(currentProduct);
+
+      container.scrollLeft = 0;
+      container.innerHTML = similarTen.map(item => `
+        <article
+          onclick="openItemModal('${item.id}')"
+          class="product-card snap-start flex-shrink-0 w-[152px] cursor-pointer flex flex-col"
+        >
+          <div class="w-full aspect-square bg-navy-tint overflow-hidden">
+            <img
+              src="${item.images[0]}"
+              alt="${item.title}"
+              loading="lazy"
+              onerror="this.onerror=null;this.src=getFallbackSVG('${item.title.replace(/'/g, '')}')"
+              class="w-full h-full object-cover"
+            />
+          </div>
+          <div class="p-2.5 flex flex-col gap-0.5">
+            <p class="text-[12.5px] font-extrabold text-navy-dark tracking-tight">
+              ${formatUZS(item.price)}
+            </p>
+            <h4 class="line-1 text-[12px] font-bold text-navy-dark">
+              ${item.title}
+            </h4>
+            <p class="line-1 text-[10.5px] font-medium text-navy-light/85">
+              ${normalizeCategory(item.category)}
+            </p>
+          </div>
+        </article>
+      `).join('');
+    }
+
     window.openItemModal = function(productId) {
       const product = CATALOG_ITEMS.find(p => p.id === productId);
       if (!product) return;
@@ -1399,9 +1755,14 @@
       document.getElementById('modal-item-title').textContent = product.title;
       document.getElementById('modal-item-desc').textContent = product.longDesc;
 
+      // Размерная таблица, доп. информация и 10 похожих товаров в 1 ряд
+      document.getElementById('modal-size-table-wrap').innerHTML = buildSizeTableHTML(product.category);
+      document.getElementById('modal-extra-info').innerHTML = buildExtraInfoHTML(product);
+      renderSimilarItemsRow(product);
+
       updateModalLikeButtonUI();
 
-      document.getElementById('item-modal-scroll').scrollTop = 0;
+      document.getElementById('item-modal-scroll').scrollTo({ top: 0, behavior: 'smooth' });
       document.getElementById('item-detail-modal').classList.add('active');
       document.body.style.overflow = 'hidden';
     };
@@ -1462,7 +1823,7 @@
       function onEnd() {
         if (!isDragging) return;
         isDragging = false;
-        track.style.transition = 'transform 0.3s cubic-bezier(0.22, 1, 0.36, 1)';
+        track.style.transition = 'transform 0.32s cubic-bezier(0.22, 1, 0.36, 1)';
         const threshold = 45;
         if (deltaX < -threshold && state.carouselIndex < state.currentModalItem.images.length - 1) {
           state.carouselIndex++;
@@ -1650,7 +2011,7 @@
     // =========================================================
     function createSwipeableRowHTML({ uid, product, type }) {
       return `
-        <div class="swipe-item-wrapper" data-uid="${uid}" data-type="${type}">
+        <div class="swipe-item-wrapper card-animate" data-uid="${uid}" data-type="${type}">
           <div class="swipe-delete-bg">
             <div class="flex items-center gap-1.5 font-extrabold text-xs uppercase tracking-wider">
               <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -1877,7 +2238,7 @@
           state.catalogueLoadedCount + state.catalogueBatchSize
         );
         const grid = document.getElementById('catalogue-grid');
-        grid.insertAdjacentHTML('beforeend', nextSlice.map(createProductCardHTML).join(''));
+        grid.insertAdjacentHTML('beforeend', nextSlice.map((p, idx) => createProductCardHTML(p, idx)).join(''));
 
         state.catalogueLoadedCount += nextSlice.length;
         state.isLoadingMore = false;
@@ -1906,7 +2267,7 @@
           <button
             type="button"
             onclick="toggleFilterCategory('${cat}')"
-            class="py-3 px-4 rounded-[16px] text-sm font-bold border-2 transition-all ${
+            class="cozy-btn py-3 px-4 rounded-[16px] text-sm font-bold border-2 ${
               selected
                 ? 'bg-navy-dark text-beige-warm border-navy-dark shadow-sm'
                 : 'bg-white text-navy-dark border-navy-light/30'
@@ -1995,15 +2356,15 @@
     // =========================================================
     function renderNewsSection() {
       const feed = document.getElementById('news-feed');
-      feed.innerHTML = NEWS_POSTS.map(post => `
-        <article class="bg-white border-2 border-navy-light rounded-[24px] overflow-hidden shadow-sm">
+      feed.innerHTML = NEWS_POSTS.map((post, idx) => `
+        <article style="animation-delay: ${idx * 70}ms;" class="card-animate bg-white border-2 border-navy-light rounded-[24px] overflow-hidden shadow-sm">
           <div class="w-full aspect-[4/3] bg-navy-tint overflow-hidden m-0 p-0">
             <img
               src="${post.image}"
               alt="Новости IWANT BOUTIQUE"
               loading="lazy"
               onerror="this.onerror=null;this.src=getFallbackSVG('IWANT BOUTIQUE')"
-              class="w-full h-full object-cover block"
+              class="w-full h-full object-cover block transition-transform duration-700 ease-out hover:scale-105"
             />
           </div>
           <div class="p-4">
