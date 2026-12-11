@@ -890,6 +890,121 @@
   </div>
 
   <!-- =========================================================
+       МОДАЛЬНОЕ ОКНО 2.5: ИНСТРУКЦИЯ ПОСЛЕ ЗАКАЗА (НА ВЕСЬ ЭКРАН)
+  ========================================================== -->
+  <div id="order-success-modal" class="fixed inset-0 z-[55] bg-beige-canvas slide-up-sheet flex flex-col">
+    <div class="flex-1 overflow-y-auto px-5 pt-6 pb-32">
+      <div class="max-w-lg mx-auto space-y-6">
+
+        <!-- Верхний заголовок -->
+        <div class="text-center space-y-2 pt-2">
+          <div class="w-16 h-16 mx-auto rounded-full bg-navy-dark text-beige-warm flex items-center justify-center shadow-lg shadow-navy-dark/20">
+            <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </div>
+          <h2 class="text-2xl font-extrabold text-navy-dark tracking-tight pt-1">
+            Заказ успешно создан!
+          </h2>
+          <p class="text-xs font-semibold text-navy-light">
+            Выполните 4 простых шага для завершения покупки
+          </p>
+        </div>
+
+        <!-- Пошаговая инструкция с номерами в кружках -->
+        <div class="bg-white border-2 border-navy-light/25 rounded-[24px] p-5 space-y-5 shadow-sm">
+          
+          <!-- Шаг 1 -->
+          <div class="flex items-start gap-3.5">
+            <div class="w-8 h-8 rounded-full bg-navy-dark text-beige-warm font-extrabold text-sm flex items-center justify-center flex-shrink-0 mt-0.5 shadow-sm">
+              1
+            </div>
+            <div>
+              <h3 class="text-sm font-extrabold text-navy-dark">Закройте мини-приложение</h3>
+              <p class="text-xs text-navy-dark/80 leading-relaxed mt-0.5">
+                Нажмите кнопку ниже или смахните окно вниз — бот уже отправил вам сообщение с реквизитами для оплаты.
+              </p>
+            </div>
+          </div>
+
+          <div class="h-[1px] bg-navy-light/10 ml-11"></div>
+
+          <!-- Шаг 2 -->
+          <div class="flex items-start gap-3.5">
+            <div class="w-8 h-8 rounded-full bg-navy-dark text-beige-warm font-extrabold text-sm flex items-center justify-center flex-shrink-0 mt-0.5 shadow-sm">
+              2
+            </div>
+            <div>
+              <h3 class="text-sm font-extrabold text-navy-dark">Переведите сумму на карту</h3>
+              <p class="text-xs text-navy-dark/80 leading-relaxed mt-0.5">
+                Нажмите на номер карты в сообщении бота, чтобы скопировать его в один тап, и переведите указанную сумму заказа.
+              </p>
+            </div>
+          </div>
+
+          <div class="h-[1px] bg-navy-light/10 ml-11"></div>
+
+          <!-- Шаг 3 -->
+          <div class="flex items-start gap-3.5">
+            <div class="w-8 h-8 rounded-full bg-navy-dark text-beige-warm font-extrabold text-sm flex items-center justify-center flex-shrink-0 mt-0.5 shadow-sm">
+              3
+            </div>
+            <div>
+              <h3 class="text-sm font-extrabold text-navy-dark">Отправьте скриншот чека боту</h3>
+              <p class="text-xs text-navy-dark/80 leading-relaxed mt-0.5">
+                Сразу после перевода отправьте фото или скриншот квитанции об оплате в чат с ботом.
+              </p>
+            </div>
+          </div>
+
+          <div class="h-[1px] bg-navy-light/10 ml-11"></div>
+
+          <!-- Шаг 4 -->
+          <div class="flex items-start gap-3.5">
+            <div class="w-8 h-8 rounded-full bg-navy-dark text-beige-warm font-extrabold text-sm flex items-center justify-center flex-shrink-0 mt-0.5 shadow-sm">
+              4
+            </div>
+            <div>
+              <h3 class="text-sm font-extrabold text-navy-dark">Подтверждение и доставка</h3>
+              <p class="text-xs text-navy-dark/80 leading-relaxed mt-0.5">
+                Администраторы проверят оплату, подтвердят заказ и свяжутся с вами для уточнения деталей доставки.
+              </p>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Контакт поддержки -->
+        <div class="bg-navy-tint/80 border border-navy-light/20 rounded-[20px] p-4 text-center space-y-1.5">
+          <p class="text-xs font-semibold text-navy-dark/80">
+            Если возникли любые вопросы или трудности с оплатой:
+          </p>
+          <a
+            href="https://t.me/admin_username"
+            target="_blank"
+            class="inline-flex items-center gap-1.5 text-sm font-extrabold text-navy-dark underline decoration-navy-light underline-offset-4"
+          >
+            <span>Связаться с администратором @admin_username</span>
+          </a>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Нижняя кнопка закрытия Mini App -->
+    <div class="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-navy-light/15 px-5 py-4" style="padding-bottom: calc(16px + var(--safe-bottom));">
+      <div class="max-w-lg mx-auto">
+        <button
+          onclick="closeMiniAppAfterOrder()"
+          class="cozy-btn w-full py-4 bg-navy-dark text-beige-warm font-extrabold text-base rounded-[20px] shadow-lg shadow-navy-dark/20"
+        >
+          Понятно, перейти в бот
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
        МОДАЛЬНОЕ ОКНО 3: ФИЛЬТРЫ КАТАЛОГА (75% ВЫСОТЫ ЭКРАНА)
   ========================================================== -->
   <div id="filter-backdrop" onclick="closeFilterModal()" class="fixed inset-0 z-50 bg-navy-dark/50 backdrop-blur-[2px] modal-backdrop"></div>
@@ -1953,6 +2068,19 @@
       attachSwipeDeleteListeners(list, 'order');
     }
 
+    window.openOrderSuccessModal = function() {
+      document.getElementById('order-success-modal').classList.add('active');
+      document.body.style.overflow = 'hidden';
+    };
+
+    window.closeMiniAppAfterOrder = function() {
+      document.getElementById('order-success-modal').classList.remove('active');
+      document.body.style.overflow = '';
+      if (tg && typeof tg.close === 'function') {
+        tg.close(); // Закрывает Mini App и возвращает пользователя прямо в чат с ботом
+      }
+    };
+
     window.submitOrderNow = async function() {
       if (state.pendingOrders.length === 0) return;
 
@@ -1977,8 +2105,9 @@
           id: tgUser.id,
           username: tgUser.username || '',
           first_name: tgUser.first_name || ''
-        } : 'guest_web_user',
-        status: 'new',
+        } : null,
+        status: 'awaiting_payment', // Триггер для Telegram-бота
+        botNotified: false,
         createdAtLocal: new Date().toISOString()
       };
 
@@ -1999,7 +2128,7 @@
       triggerHaptic('success');
       orderBtn.textContent = 'Заказать сейчас';
       closeBuyingModal();
-      showToast('Заказ отправлен менеджерам! Спасибо.');
+      openOrderSuccessModal(); // Показываем полноэкранную инструкцию с шагами
 
       if (state.activeTab === 'orders') {
         renderOrdersSection();
