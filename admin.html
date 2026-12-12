@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>IWANT BOUTIQUE — Управление каталогом</title>
+  <title>IWANT ADMIN</title>
 
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
 
   <script>
     tailwind.config = {
@@ -31,8 +31,7 @@
             crimson: '#D9383A'
           },
           fontFamily: {
-            sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-            editorial: ['"Cormorant Garamond"', 'serif']
+            sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif']
           }
         }
       }
@@ -43,227 +42,281 @@
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
     }
-    body {
+
+    *::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
+    }
+
+    html, body {
       margin: 0;
+      padding: 0;
       background-color: #FAF8F5;
       color: #0B192C;
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
     }
+
     .line-1 {
       display: block;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
+
+    .modal-sheet {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(16px);
+      transition: opacity 0.24s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .modal-sheet.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    .confirm-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .confirm-backdrop.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
   </style>
 </head>
-<body class="bg-beige-canvas text-navy-dark antialiased min-h-screen pb-16">
+<body class="bg-beige-canvas text-navy-dark antialiased min-h-screen pb-12 font-semibold">
 
-  <!-- Верхняя панель -->
-  <header class="sticky top-0 z-30 h-14 bg-beige-canvas/95 backdrop-blur-md border-b border-navy-light/20 px-4 flex items-center justify-between">
-    <div class="flex items-center gap-2">
-      <span class="text-sm sm:text-base font-extrabold tracking-[0.16em] uppercase text-navy-dark">
-        IWANT ADMIN
-      </span>
-      <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-navy-dark text-beige-warm">
-        Каталог
-      </span>
-    </div>
-    <button
-      id="refresh-btn"
-      type="button"
-      onclick="loadProducts()"
-      class="text-xs font-bold px-3 py-1.5 rounded-xl bg-navy-tint text-navy-dark hover:bg-navy-light/20 transition"
-    >
-      Обновить
-    </button>
+  <!-- Шапка -->
+  <header class="sticky top-0 z-30 h-14 bg-beige-canvas/95 backdrop-blur-md border-b border-navy-light/15 px-4 flex items-center justify-center">
+    <span class="text-base font-extrabold tracking-[0.2em] uppercase text-navy-dark">
+      IWANT ADMIN
+    </span>
   </header>
 
-  <!-- Экран отказа в доступе (если открыл не-админ) -->
-  <div id="access-denied" class="hidden max-w-md mx-auto px-5 py-20 text-center space-y-4">
-    <div class="w-14 h-14 mx-auto rounded-full bg-crimson/10 text-crimson flex items-center justify-center font-extrabold text-xl">
+  <!-- Отказ в доступе -->
+  <div id="access-denied" class="hidden max-w-md mx-auto px-5 py-24 text-center space-y-3">
+    <div class="w-12 h-12 mx-auto rounded-full bg-crimson/10 text-crimson flex items-center justify-center font-extrabold text-lg">
       !
     </div>
-    <h1 class="text-xl font-extrabold text-navy-dark">Доступ запрещён</h1>
-    <p class="text-sm text-navy-light leading-relaxed">
-      Этот раздел доступен только администраторам магазина IWANT BOUTIQUE.
-    </p>
+    <h1 class="text-lg font-bold text-navy-dark">Доступ запрещён</h1>
   </div>
 
-  <!-- Основной интерфейс администратора -->
-  <main id="admin-content" class="max-w-2xl mx-auto px-4 pt-5 space-y-6">
+  <!-- Основной контент -->
+  <main id="admin-content" class="max-w-lg mx-auto px-4 pt-4 space-y-3.5">
 
-    <!-- Статистика и быстрые действия -->
+    <!-- 1. Ряд статистики -->
     <div class="grid grid-cols-2 gap-3">
-      <div class="bg-white border-2 border-navy-light/25 rounded-[20px] p-4">
-        <p class="text-[11px] font-bold uppercase tracking-wider text-navy-light">Товаров в базе</p>
-        <p id="total-items-count" class="text-2xl font-extrabold text-navy-dark mt-1">0</p>
+      <div class="bg-white border-2 border-navy-light rounded-[20px] px-4 py-3.5 flex items-center justify-between">
+        <span class="text-xs font-bold uppercase tracking-wider text-navy-light">Товаров</span>
+        <span id="stat-total-products" class="text-2xl font-extrabold text-navy-dark">0</span>
       </div>
-      <div class="bg-navy-dark text-beige-warm rounded-[20px] p-4 flex flex-col justify-between">
-        <p class="text-[11px] font-bold uppercase tracking-wider text-beige-warm/75">Новый товар</p>
-        <button
-          type="button"
-          onclick="openCreateForm()"
-          class="mt-2 py-2 px-3 bg-beige-warm text-navy-dark font-extrabold text-xs rounded-xl text-center"
-        >
-          + Добавить позицию
-        </button>
+      <div class="bg-white border-2 border-navy-light rounded-[20px] px-4 py-3.5 flex items-center justify-between">
+        <span class="text-xs font-bold uppercase tracking-wider text-navy-light">Категорий</span>
+        <span id="stat-total-categories" class="text-2xl font-extrabold text-navy-dark">0</span>
       </div>
     </div>
 
-    <!-- Форма добавления / редактирования товара -->
-    <section id="product-form-card" class="bg-white border-2 border-navy-light rounded-[24px] p-5 shadow-sm space-y-4">
-      <div class="flex items-center justify-between border-b border-navy-light/15 pb-3">
-        <h2 id="form-title" class="text-lg font-extrabold text-navy-dark">Добавить товар</h2>
-        <button
-          id="cancel-edit-btn"
-          type="button"
-          onclick="resetForm()"
-          class="hidden text-xs font-bold text-crimson underline"
-        >
-          Отменить правку
-        </button>
-      </div>
+    <!-- 2. Поиск -->
+    <div class="relative">
+      <svg class="w-4 h-4 text-navy-light absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <input
+        id="search-input"
+        type="text"
+        oninput="renderGrid()"
+        placeholder="Поиск товара..."
+        class="w-full pl-11 pr-4 py-3 rounded-[18px] bg-white border-2 border-navy-light text-sm font-bold text-navy-dark placeholder:text-navy-light/60 focus:outline-none focus:border-navy-dark"
+      />
+    </div>
 
-      <form id="product-form" class="space-y-3.5">
-        <input type="hidden" id="edit-doc-id" value="" />
+    <!-- 3. Сетка 2 карточки в ряд (первая — кнопка +) -->
+    <div id="catalog-grid" class="grid grid-cols-2 gap-3.5 pt-0.5">
+      <!-- Рендерится динамически -->
+    </div>
 
-        <div>
-          <label class="block text-xs font-extrabold uppercase tracking-wider text-navy-light mb-1">
-            Название товара *
-          </label>
-          <input
-            id="inp-title"
-            type="text"
-            required
-            placeholder="Например: Пуховик Arctic Down Navy"
-            class="w-full px-3.5 py-2.5 rounded-xl border-2 border-navy-light/30 bg-beige-canvas text-sm font-semibold text-navy-dark focus:outline-none focus:border-navy-dark"
-          />
-        </div>
+  </main>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-extrabold uppercase tracking-wider text-navy-light mb-1">
-              Категория *
-            </label>
-            <select
-              id="inp-category"
-              class="w-full px-3.5 py-2.5 rounded-xl border-2 border-navy-light/30 bg-beige-canvas text-sm font-bold text-navy-dark focus:outline-none focus:border-navy-dark"
-            >
-              <option value="Джинсы">Джинсы</option>
-              <option value="Головные уборы">Головные уборы</option>
-              <option value="Ремни">Ремни</option>
-              <option value="Рубашки">Рубашки</option>
-              <option value="Сумки">Сумки</option>
-              <option value="Другое">Другое</option>
-            </select>
-          </div>
+  <!-- =========================================================
+       ПОЛНОЭКРАННОЕ МОДАЛЬНОЕ ОКНО: ДОБАВЛЕНИЕ / РЕДАКТИРОВАНИЕ
+  ========================================================== -->
+  <div id="product-modal" class="fixed inset-0 z-40 bg-beige-canvas modal-sheet flex flex-col">
+    <!-- Верхняя панель модального окна -->
+    <div class="h-14 px-4 bg-beige-canvas border-b border-navy-light/15 flex items-center justify-between flex-shrink-0">
+      <h2 id="modal-heading" class="text-base font-extrabold text-navy-dark">Новый товар</h2>
+      <button
+        type="button"
+        onclick="closeProductModal()"
+        class="w-9 h-9 rounded-full bg-navy-tint text-navy-dark flex items-center justify-center"
+        aria-label="Закрыть"
+      >
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
 
-          <div>
-            <label class="block text-xs font-extrabold uppercase tracking-wider text-navy-light mb-1">
-              Цена (UZS) *
-            </label>
-            <input
-              id="inp-price"
-              type="number"
-              min="1000"
-              step="1000"
-              required
-              placeholder="850000"
-              class="w-full px-3.5 py-2.5 rounded-xl border-2 border-navy-light/30 bg-beige-canvas text-sm font-bold text-navy-dark focus:outline-none focus:border-navy-dark"
-            />
-          </div>
-        </div>
+    <!-- Прокручиваемая форма -->
+    <form id="product-form" class="flex-1 overflow-y-auto px-4 pt-4 pb-10 space-y-4 max-w-lg w-full mx-auto">
+      <input type="hidden" id="edit-doc-id" value="" />
 
-        <div>
-          <label class="block text-xs font-extrabold uppercase tracking-wider text-navy-light mb-1">
-            Краткое описание (для карточки)
-          </label>
-          <input
-            id="inp-short-desc"
-            type="text"
-            placeholder="Например: Гусиный пух 750-fill, матовый рипстоп"
-            class="w-full px-3.5 py-2.5 rounded-xl border-2 border-navy-light/30 bg-beige-canvas text-sm font-medium text-navy-dark focus:outline-none focus:border-navy-dark"
-          />
-        </div>
-
-        <div>
-          <label class="block text-xs font-extrabold uppercase tracking-wider text-navy-light mb-1">
-            Подробное описание / состав
-          </label>
-          <textarea
-            id="inp-long-desc"
-            rows="3"
-            placeholder="Полное описание, состав ткани, особенности кроя..."
-            class="w-full px-3.5 py-2.5 rounded-xl border-2 border-navy-light/30 bg-beige-canvas text-sm font-medium text-navy-dark focus:outline-none focus:border-navy-dark"
-          ></textarea>
-        </div>
-
-        <div>
-          <label class="block text-xs font-extrabold uppercase tracking-wider text-navy-light mb-1">
-            Размеры (необязательно)
-          </label>
-          <input
-            id="inp-sizes"
-            type="text"
-            placeholder="Например: S, M, L, XL или 30, 32, 34"
-            class="w-full px-3.5 py-2.5 rounded-xl border-2 border-navy-light/30 bg-beige-canvas text-sm font-medium text-navy-dark focus:outline-none focus:border-navy-dark"
-          />
-        </div>
-
-        <div>
-          <div class="flex items-center justify-between mb-1">
-            <label class="block text-xs font-extrabold uppercase tracking-wider text-navy-light">
-              Ссылки на фото (по одной на строку или через запятую) *
-            </label>
-            <label class="text-xs font-bold text-navy-dark underline cursor-pointer">
-              Загрузить файл
-              <input id="inp-file-upload" type="file" accept="image/*" multiple class="hidden" onchange="handleFileUpload(event)" />
-            </label>
-          </div>
-          <textarea
-            id="inp-images"
-            rows="3"
-            required
-            placeholder="https://images.unsplash.com/photo-..."
-            class="w-full px-3.5 py-2.5 rounded-xl border-2 border-navy-light/30 bg-beige-canvas text-xs font-medium text-navy-dark focus:outline-none focus:border-navy-dark"
-          ></textarea>
-          <p id="upload-status" class="text-[11px] font-semibold text-navy-light mt-1"></p>
-        </div>
-
-        <button
-          id="submit-btn"
-          type="submit"
-          class="w-full py-3.5 bg-navy-dark text-beige-warm font-extrabold text-sm rounded-[18px] shadow-md hover:bg-navy-mid transition"
-        >
-          Сохранить в каталог
-        </button>
-      </form>
-    </section>
-
-    <!-- Поиск и список товаров -->
-    <section class="space-y-3">
-      <div class="flex items-center justify-between gap-2">
-        <h2 class="text-lg font-extrabold text-navy-dark">Товары каталога</h2>
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wider text-navy-light mb-1.5">Название *</label>
         <input
-          id="search-input"
+          id="inp-title"
           type="text"
-          oninput="renderProductsList()"
-          placeholder="Поиск по названию..."
-          class="px-3 py-1.5 rounded-xl border border-navy-light/30 bg-white text-xs font-semibold text-navy-dark focus:outline-none focus:border-navy-dark"
+          required
+          placeholder="Пуховик Arctic Down"
+          class="w-full px-3.5 py-3 rounded-[16px] bg-white border-2 border-navy-light/40 text-sm font-bold text-navy-dark focus:outline-none focus:border-navy-dark"
         />
       </div>
 
-      <div id="products-list" class="space-y-3">
-        <p class="text-xs font-semibold text-navy-light py-6 text-center">Загрузка товаров...</p>
-      </div>
-    </section>
-  </main>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-navy-light mb-1.5">Категория *</label>
+          <select
+            id="inp-category"
+            class="w-full px-3 py-3 rounded-[16px] bg-white border-2 border-navy-light/40 text-sm font-bold text-navy-dark focus:outline-none focus:border-navy-dark"
+          >
+            <option value="Джинсы">Джинсы</option>
+            <option value="Головные уборы">Головные уборы</option>
+            <option value="Ремни">Ремни</option>
+            <option value="Рубашки">Рубашки</option>
+            <option value="Сумки">Сумки</option>
+            <option value="Другое">Другое</option>
+          </select>
+        </div>
 
-  <!-- Тост-уведомление -->
-  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300">
-    <div id="toast-msg" class="px-4 py-2.5 rounded-full bg-navy-dark text-beige-warm text-xs font-bold shadow-xl whitespace-nowrap"></div>
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-navy-light mb-1.5">Цена (UZS) *</label>
+          <input
+            id="inp-price"
+            type="number"
+            min="1000"
+            step="1000"
+            required
+            placeholder="850000"
+            class="w-full px-3.5 py-3 rounded-[16px] bg-white border-2 border-navy-light/40 text-sm font-bold text-navy-dark focus:outline-none focus:border-navy-dark"
+          />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wider text-navy-light mb-1.5">Краткое описание</label>
+        <input
+          id="inp-short-desc"
+          type="text"
+          placeholder="Гусиный пух, матовый нейлон"
+          class="w-full px-3.5 py-3 rounded-[16px] bg-white border-2 border-navy-light/40 text-sm font-semibold text-navy-dark focus:outline-none focus:border-navy-dark"
+        />
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wider text-navy-light mb-1.5">Подробное описание</label>
+        <textarea
+          id="inp-long-desc"
+          rows="3"
+          placeholder="Состав, посадка, детали"
+          class="w-full px-3.5 py-3 rounded-[16px] bg-white border-2 border-navy-light/40 text-sm font-semibold text-navy-dark focus:outline-none focus:border-navy-dark"
+        ></textarea>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wider text-navy-light mb-1.5">Размеры</label>
+        <input
+          id="inp-sizes"
+          type="text"
+          placeholder="S, M, L, XL"
+          class="w-full px-3.5 py-3 rounded-[16px] bg-white border-2 border-navy-light/40 text-sm font-semibold text-navy-dark focus:outline-none focus:border-navy-dark"
+        />
+      </div>
+
+      <!-- Блок фото в самом низу формы -->
+      <div class="pt-1 space-y-3">
+        <label class="block text-xs font-bold uppercase tracking-wider text-navy-light">Фотографии *</label>
+
+        <!-- Превью загруженных фото с кнопкой X -->
+        <div id="images-preview-grid" class="hidden grid grid-cols-3 gap-2.5"></div>
+
+        <!-- Зона выбора / загрузки фото -->
+        <label class="w-full py-4 px-4 rounded-[18px] bg-white border-2 border-dashed border-navy-light flex flex-col items-center justify-center gap-1.5 cursor-pointer active:scale-[0.99] transition">
+          <svg class="w-6 h-6 text-navy-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+            <polyline points="21 15 16 10 5 21"></polyline>
+          </svg>
+          <span id="upload-label-text" class="text-xs font-bold text-navy-dark">Выбрать фото</span>
+          <input
+            id="inp-file-upload"
+            type="file"
+            accept="image/*"
+            multiple
+            class="hidden"
+            onchange="handleImageFiles(event)"
+          />
+        </label>
+      </div>
+
+      <!-- Кнопки действий -->
+      <div class="pt-2 space-y-2.5">
+        <button
+          id="save-btn"
+          type="submit"
+          class="w-full py-4 bg-navy-dark text-beige-warm font-bold text-sm rounded-[18px] shadow-md active:scale-[0.99] transition"
+        >
+          Сохранить
+        </button>
+
+        <!-- Широкая кнопка удаления (только при редактировании) -->
+        <button
+          id="delete-item-btn"
+          type="button"
+          onclick="openConfirmDialog('product')"
+          class="hidden w-full py-3.5 bg-crimson text-white font-bold text-sm rounded-[18px] active:scale-[0.99] transition"
+        >
+          Удалить товар
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- =========================================================
+       МАЛЕНЬКОЕ ОКНО ПОДТВЕРЖДЕНИЯ УДАЛЕНИЯ (ФОТО ИЛИ ТОВАРА)
+  ========================================================== -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 bg-navy-dark/50 backdrop-blur-[2px] confirm-backdrop flex items-center justify-center px-5">
+    <div class="bg-white border-2 border-navy-light rounded-[24px] p-5 max-w-xs w-full text-center space-y-4 shadow-2xl">
+      <p id="confirm-title" class="text-base font-bold text-navy-dark">Удалить фото?</p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button
+          type="button"
+          onclick="closeConfirmDialog()"
+          class="py-2.5 rounded-[14px] bg-navy-tint text-navy-dark text-xs font-bold"
+        >
+          Отмена
+        </button>
+        <button
+          type="button"
+          onclick="confirmDeleteAction()"
+          class="py-2.5 rounded-[14px] bg-crimson text-white text-xs font-bold"
+        >
+          Удалить
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Тост -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 transition-opacity duration-200">
+    <div id="toast-msg" class="px-4 py-2 rounded-full bg-navy-dark text-beige-warm text-xs font-bold shadow-lg whitespace-nowrap"></div>
   </div>
 
   <script type="module">
@@ -280,7 +333,6 @@
       where
     } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
-    // Те же настройки, что и в main.py и мини-приложении
     const ADMIN_IDS = [1645648704];
     const STORE_ID = new URLSearchParams(window.location.search).get('store') || 'iwant';
     const IMGBB_API_KEY = "1125d57c8be57613d6aff03aa30affa3";
@@ -307,7 +359,6 @@
       } catch (_) {}
     }
 
-    // Проверка прав администратора через Telegram WebApp
     const tgUser = tg?.initDataUnsafe?.user || null;
     if (tgUser && !ADMIN_IDS.includes(Number(tgUser.id))) {
       document.getElementById('admin-content').classList.add('hidden');
@@ -315,39 +366,166 @@
     }
 
     let productsCache = [];
+    let currentImages = [];
+    let pendingConfirm = null; // { type: 'image', index: number } | { type: 'product' }
 
-    function showToast(message) {
+    function showToast(text) {
       const toast = document.getElementById('toast');
-      document.getElementById('toast-msg').textContent = message;
+      document.getElementById('toast-msg').textContent = text;
       toast.classList.remove('opacity-0');
       toast.classList.add('opacity-100');
-      clearTimeout(window._toastTimeout);
-      window._toastTimeout = setTimeout(() => {
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
         toast.classList.remove('opacity-100');
         toast.classList.add('opacity-0');
-      }, 2400);
+      }, 2200);
     }
 
-    function formatUZS(amount) {
-      return Number(amount || 0).toLocaleString('ru-RU').replace(/,/g, ' ') + ' UZS';
+    function escapeHTML(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
     }
 
-    function parseImageUrls(rawText) {
-      return (rawText || '')
-        .split(/[\n,]+/)
-        .map(s => s.trim())
-        .filter(Boolean);
+    function getFallbackSVG() {
+      return `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0 400 400'><rect width='400' height='400' fill='%23E9EEF6'/><text x='200' y='205' font-family='sans-serif' font-size='20' font-weight='800' fill='%230B192C' text-anchor='middle'>IWANT</text></svg>`;
     }
 
-    window.handleFileUpload = async function(event) {
+    // =========================================================
+    // ЗАГРУЗКА И ОТРИСОВКА КАТАЛОГА (2 В РЯД, ПЕРВАЯ КАРТОЧКА +)
+    // =========================================================
+    window.loadProducts = async function() {
+      try {
+        const q = query(collection(db, 'products'), where('storeId', '==', STORE_ID));
+        const snap = await getDocs(q);
+
+        productsCache = snap.docs.map(d => ({
+          id: d.id,
+          ...d.data()
+        }));
+        productsCache.sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
+
+        const uniqueCategories = new Set(productsCache.map(p => p.category).filter(Boolean));
+        document.getElementById('stat-total-products').textContent = productsCache.length;
+        document.getElementById('stat-total-categories').textContent = uniqueCategories.size;
+
+        renderGrid();
+      } catch (err) {
+        console.error(err);
+        showToast('Ошибка загрузки');
+      }
+    };
+
+    window.renderGrid = function() {
+      const grid = document.getElementById('catalog-grid');
+      const searchVal = (document.getElementById('search-input').value || '').trim().toLowerCase();
+
+      const filtered = searchVal
+        ? productsCache.filter(item =>
+            (item.title || '').toLowerCase().includes(searchVal) ||
+            (item.shortDesc || '').toLowerCase().includes(searchVal) ||
+            (item.longDesc || '').toLowerCase().includes(searchVal)
+          )
+        : productsCache;
+
+      const addCardHTML = `
+        <button
+          type="button"
+          onclick="openCreateModal()"
+          class="bg-white border-2 border-dashed border-navy-light rounded-[20px] min-h-[228px] flex flex-col items-center justify-center gap-2 active:scale-[0.97] transition"
+          aria-label="Добавить товар"
+        >
+          <div class="w-14 h-14 rounded-full bg-navy-dark text-beige-warm flex items-center justify-center shadow-sm">
+            <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+          </div>
+          <span class="text-xs font-bold text-navy-dark">Добавить</span>
+        </button>
+      `;
+
+      const itemsHTML = filtered.map(item => {
+        const thumb = Array.isArray(item.images) && item.images.length ? item.images[0] : getFallbackSVG();
+        const desc = item.shortDesc || item.longDesc || '';
+        return `
+          <article class="relative bg-white border-2 border-navy-light rounded-[20px] overflow-hidden flex flex-col">
+            <!-- Кнопка редактирования в правом верхнем углу -->
+            <button
+              type="button"
+              onclick="openEditModal('${item.id}')"
+              class="absolute top-2.5 right-2.5 z-10 w-8 h-8 rounded-full bg-white/95 text-navy-dark shadow-md flex items-center justify-center active:scale-90 transition"
+              aria-label="Редактировать"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9"></path>
+                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+              </svg>
+            </button>
+
+            <div class="w-full aspect-square bg-navy-tint overflow-hidden">
+              <img
+                src="${escapeHTML(thumb)}"
+                alt="${escapeHTML(item.title)}"
+                onerror="this.onerror=null;this.src='${getFallbackSVG()}'"
+                class="w-full h-full object-cover"
+              />
+            </div>
+
+            <div class="p-3 flex flex-col gap-0.5">
+              <h3 class="line-1 text-[13.5px] font-bold text-navy-dark">
+                ${escapeHTML(item.title || 'Без названия')}
+              </h3>
+              <p class="line-1 text-[12px] font-semibold text-navy-light/85">
+                ${escapeHTML(desc)}
+              </p>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      grid.innerHTML = addCardHTML + itemsHTML;
+    };
+
+    // =========================================================
+    // ПРЕВЬЮ ФОТОГРАФИЙ И УДАЛЕНИЕ С ПОДТВЕРЖДЕНИЕМ
+    // =========================================================
+    function renderImagesPreview() {
+      const container = document.getElementById('images-preview-grid');
+      if (!currentImages.length) {
+        container.innerHTML = '';
+        container.classList.add('hidden');
+        return;
+      }
+
+      container.classList.remove('hidden');
+      container.innerHTML = currentImages.map((url, idx) => `
+        <div class="relative aspect-square rounded-[16px] overflow-hidden border-2 border-navy-light/30 bg-navy-tint">
+          <img src="${escapeHTML(url)}" alt="Фото ${idx + 1}" class="w-full h-full object-cover" />
+          <button
+            type="button"
+            onclick="openConfirmDialog('image', ${idx})"
+            class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-navy-dark/90 text-white flex items-center justify-center shadow"
+            aria-label="Удалить фото"
+          >
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      `).join('');
+    }
+
+    window.handleImageFiles = async function(event) {
       const files = Array.from(event.target.files || []);
       if (!files.length) return;
 
-      const statusEl = document.getElementById('upload-status');
-      const textarea = document.getElementById('inp-images');
-      statusEl.textContent = `Загружаем ${files.length} фото...`;
+      const labelEl = document.getElementById('upload-label-text');
+      labelEl.textContent = 'Загрузка...';
 
-      const existing = parseImageUrls(textarea.value);
       for (const file of files) {
         try {
           const formData = new FormData();
@@ -358,140 +536,95 @@
           });
           const data = await res.json();
           if (data.success && data.data?.url) {
-            existing.push(data.data.url);
+            currentImages.push(data.data.url);
           }
         } catch (err) {
-          console.error('Ошибка загрузки в ImgBB:', err);
+          console.error(err);
         }
       }
 
-      textarea.value = existing.join('\n');
-      statusEl.textContent = `Готово. Всего ссылок: ${existing.length}`;
+      labelEl.textContent = 'Выбрать фото';
       event.target.value = '';
+      renderImagesPreview();
     };
 
-    window.loadProducts = async function() {
-      const listEl = document.getElementById('products-list');
-      listEl.innerHTML = `<p class="text-xs font-semibold text-navy-light py-6 text-center">Обновляем список...</p>`;
+    // =========================================================
+    // МОДАЛЬНОЕ ОКНО ПОДТВЕРЖДЕНИЯ (ФОТО / ТОВАР)
+    // =========================================================
+    window.openConfirmDialog = function(type, index = null) {
+      pendingConfirm = { type, index };
+      document.getElementById('confirm-title').textContent =
+        type === 'image' ? 'Удалить это фото?' : 'Удалить этот товар?';
+      document.getElementById('confirm-modal').classList.add('active');
+    };
 
-      try {
-        const q = query(collection(db, 'products'), where('storeId', '==', STORE_ID));
-        const snap = await getDocs(q);
+    window.closeConfirmDialog = function() {
+      pendingConfirm = null;
+      document.getElementById('confirm-modal').classList.remove('active');
+    };
 
-        productsCache = snap.docs.map(d => ({
-          id: d.id,
-          ...d.data()
-        }));
+    window.confirmDeleteAction = async function() {
+      if (!pendingConfirm) return;
+      const action = pendingConfirm;
+      closeConfirmDialog();
 
-        productsCache.sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
-        document.getElementById('total-items-count').textContent = productsCache.length;
-        renderProductsList();
-      } catch (err) {
-        console.error('Ошибка загрузки каталога:', err);
-        listEl.innerHTML = `<p class="text-xs font-bold text-crimson py-6 text-center">Ошибка загрузки из Firestore: ${err.message}</p>`;
+      if (action.type === 'image') {
+        currentImages.splice(action.index, 1);
+        renderImagesPreview();
+      } else if (action.type === 'product') {
+        const docId = document.getElementById('edit-doc-id').value;
+        if (!docId) return;
+        try {
+          await deleteDoc(doc(db, 'products', docId));
+          closeProductModal();
+          showToast('Товар удалён');
+          await loadProducts();
+        } catch (err) {
+          console.error(err);
+          showToast('Ошибка удаления');
+        }
       }
     };
 
-    window.renderProductsList = function() {
-      const listEl = document.getElementById('products-list');
-      const queryText = (document.getElementById('search-input').value || '').trim().toLowerCase();
+    // =========================================================
+    // МОДАЛЬНОЕ ОКНО ТОВАРА (СОЗДАНИЕ И РЕДАКТИРОВАНИЕ)
+    // =========================================================
+    window.openCreateModal = function() {
+      document.getElementById('product-form').reset();
+      document.getElementById('edit-doc-id').value = '';
+      document.getElementById('modal-heading').textContent = 'Новый товар';
+      document.getElementById('delete-item-btn').classList.add('hidden');
+      currentImages = [];
+      renderImagesPreview();
 
-      const filtered = queryText
-        ? productsCache.filter(p => (p.title || '').toLowerCase().includes(queryText) || (p.category || '').toLowerCase().includes(queryText))
-        : productsCache;
-
-      if (!filtered.length) {
-        listEl.innerHTML = `<div class="bg-white border-2 border-navy-light/20 rounded-[20px] p-6 text-center text-xs font-semibold text-navy-light">Товары не найдены</div>`;
-        return;
-      }
-
-      listEl.innerHTML = filtered.map(item => {
-        const thumb = Array.isArray(item.images) && item.images.length ? item.images[0] : '';
-        return `
-          <div class="bg-white border-2 border-navy-light/30 rounded-[20px] p-3 flex items-center gap-3 shadow-sm">
-            <div class="w-16 h-16 rounded-xl bg-navy-tint overflow-hidden flex-shrink-0">
-              ${thumb ? `<img src="${thumb}" alt="${item.title || ''}" class="w-full h-full object-cover" />` : ''}
-            </div>
-            <div class="flex-1 min-w-0">
-              <p class="text-sm font-extrabold text-navy-dark line-1">${item.title || 'Без названия'}</p>
-              <p class="text-xs font-bold text-navy-light mt-0.5">${formatUZS(item.price)}</p>
-              <span class="inline-block mt-1 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-navy-tint text-navy-dark">
-                ${item.category || 'Другое'}
-              </span>
-            </div>
-            <div class="flex flex-col gap-1.5 flex-shrink-0">
-              <button
-                type="button"
-                onclick="startEditProduct('${item.id}')"
-                class="px-3 py-1.5 rounded-xl bg-navy-dark text-beige-warm text-xs font-bold"
-              >
-                Изменить
-              </button>
-              <button
-                type="button"
-                onclick="deleteProduct('${item.id}')"
-                class="px-3 py-1.5 rounded-xl bg-crimson/10 text-crimson text-xs font-bold hover:bg-crimson hover:text-white transition"
-              >
-                Удалить
-              </button>
-            </div>
-          </div>
-        `;
-      }).join('');
+      document.getElementById('product-modal').classList.add('active');
+      document.body.style.overflow = 'hidden';
     };
 
-    window.openCreateForm = function() {
-      resetForm();
-      document.getElementById('product-form-card').scrollIntoView({ behavior: 'smooth' });
-      document.getElementById('inp-title').focus();
-    };
-
-    window.startEditProduct = function(docId) {
+    window.openEditModal = function(docId) {
       const item = productsCache.find(p => p.id === docId);
       if (!item) return;
 
       document.getElementById('edit-doc-id').value = item.id;
-      document.getElementById('form-title').textContent = 'Редактировать товар';
-      document.getElementById('cancel-edit-btn').classList.remove('hidden');
-      document.getElementById('submit-btn').textContent = 'Сохранить изменения';
-
+      document.getElementById('modal-heading').textContent = 'Редактировать';
       document.getElementById('inp-title').value = item.title || '';
       document.getElementById('inp-category').value = item.category || 'Другое';
       document.getElementById('inp-price').value = item.price || '';
       document.getElementById('inp-short-desc').value = item.shortDesc || '';
       document.getElementById('inp-long-desc').value = item.longDesc || '';
       document.getElementById('inp-sizes').value = item.sizes || '';
-      document.getElementById('inp-images').value = Array.isArray(item.images) ? item.images.join('\n') : '';
-      document.getElementById('upload-status').textContent = '';
 
-      document.getElementById('product-form-card').scrollIntoView({ behavior: 'smooth' });
+      currentImages = Array.isArray(item.images) ? [...item.images] : [];
+      renderImagesPreview();
+
+      document.getElementById('delete-item-btn').classList.remove('hidden');
+      document.getElementById('product-modal').classList.add('active');
+      document.body.style.overflow = 'hidden';
     };
 
-    window.resetForm = function() {
-      document.getElementById('edit-doc-id').value = '';
-      document.getElementById('form-title').textContent = 'Добавить товар';
-      document.getElementById('cancel-edit-btn').classList.add('hidden');
-      document.getElementById('submit-btn').textContent = 'Сохранить в каталог';
-      document.getElementById('product-form').reset();
-      document.getElementById('upload-status').textContent = '';
-    };
-
-    window.deleteProduct = async function(docId) {
-      const item = productsCache.find(p => p.id === docId);
-      const label = item?.title || 'этот товар';
-      if (!confirm(`Удалить «${label}» из каталога?`)) return;
-
-      try {
-        await deleteDoc(doc(db, 'products', docId));
-        showToast('Товар удалён');
-        if (document.getElementById('edit-doc-id').value === docId) {
-          resetForm();
-        }
-        await loadProducts();
-      } catch (err) {
-        console.error('Ошибка удаления:', err);
-        showToast('Ошибка при удалении');
-      }
+    window.closeProductModal = function() {
+      document.getElementById('product-modal').classList.remove('active');
+      document.body.style.overflow = '';
     };
 
     document.getElementById('product-form').addEventListener('submit', async (e) => {
@@ -501,22 +634,21 @@
       const title = document.getElementById('inp-title').value.trim();
       const category = document.getElementById('inp-category').value;
       const price = Number(document.getElementById('inp-price').value);
-      const shortDescInput = document.getElementById('inp-short-desc').value.trim();
-      const longDescInput = document.getElementById('inp-long-desc').value.trim();
+      const shortDescRaw = document.getElementById('inp-short-desc').value.trim();
+      const longDescRaw = document.getElementById('inp-long-desc').value.trim();
       const sizes = document.getElementById('inp-sizes').value.trim();
-      const images = parseImageUrls(document.getElementById('inp-images').value);
 
       if (!title || !price || price <= 0) {
-        showToast('Укажите название и корректную цену');
+        showToast('Заполните название и цену');
         return;
       }
-      if (!images.length) {
-        showToast('Добавьте хотя бы одну ссылку на фото');
+      if (!currentImages.length) {
+        showToast('Добавьте хотя бы одно фото');
         return;
       }
 
-      const longDesc = longDescInput || shortDescInput || title;
-      const shortDesc = shortDescInput || longDesc.slice(0, 110);
+      const longDesc = longDescRaw || shortDescRaw || title;
+      const shortDesc = shortDescRaw || longDesc.slice(0, 110);
 
       const payload = {
         storeId: STORE_ID,
@@ -527,30 +659,30 @@
         price,
         category,
         sizes,
-        images,
+        images: currentImages,
         updatedAt: Date.now()
       };
 
-      const submitBtn = document.getElementById('submit-btn');
-      submitBtn.disabled = true;
-      submitBtn.textContent = 'Сохраняем...';
+      const saveBtn = document.getElementById('save-btn');
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Сохранение...';
 
       try {
         if (docId) {
           await updateDoc(doc(db, 'products', docId), payload);
-          showToast('Товар обновлён');
+          showToast('Сохранено');
         } else {
           await addDoc(collection(db, 'products'), payload);
-          showToast('Товар добавлен в каталог');
+          showToast('Товар добавлен');
         }
-        resetForm();
+        closeProductModal();
         await loadProducts();
       } catch (err) {
-        console.error('Ошибка сохранения:', err);
-        showToast('Ошибка при сохранении');
+        console.error(err);
+        showToast('Ошибка сохранения');
       } finally {
-        submitBtn.disabled = false;
-        submitBtn.textContent = docId ? 'Сохранить изменения' : 'Сохранить в каталог';
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Сохранить';
       }
     });
 
